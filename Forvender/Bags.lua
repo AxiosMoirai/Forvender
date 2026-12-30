@@ -156,6 +156,24 @@ local function Overlaps(window, left, right, bottom, top)
 		and window:GetBottom() * k < top and bottom < window:GetTop() * k
 end
 
+-- The small layout shows an item and what you wear in tooltips, so it needs room for two of them on one side. Where
+-- the player put the window themselves, it stays unless it covers the bags.
+local function Crowded(window, left, right, bottom, top)
+	if Overlaps(window, left, right, bottom, top) then
+		return true
+	elseif not window:IsSimple() or ns.db.point then
+		return false
+	end
+	local k = window:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	local ourLeft, ourRight = window:GetLeft() * k, window:GetRight() * k
+	local toRight = (left + right) / 2 > (ourLeft + ourRight) / 2
+	local between, free = left - ourRight, ourLeft
+	if not toRight then
+		between, free = ourLeft - right, UIParent:GetWidth() - ourRight
+	end
+	return math.max(between, free) < TOOLTIP * 2
+end
+
 ---------------------------------------------------------------------------------------------------------------
 -- Whose turn it is with the controller: the vendor's or the bags'. The View (Select) button changes it.
 ---------------------------------------------------------------------------------------------------------------
@@ -349,7 +367,7 @@ function Bags:MakeRoom()
 	if usual then
 		room = screen - usual - EDGE * 2 - GAP * 2 -- they come right after us, at their usual size
 	elseif left then
-		if not Overlaps(window, left, right, bottom, top) then
+		if not Crowded(window, left, right, bottom, top) then
 			return
 		end
 		room = left - GAP - EDGE
@@ -443,7 +461,7 @@ function Bags:Watch(elapsed)
 	local rect = left and ("%.0f %.0f %.0f %.0f"):format(left, right, bottom, top)
 	if rect ~= lastRect then
 		lastRect = rect
-		if rect and not self.dragged and Overlaps(ns.window, left, right, bottom, top) then
+		if rect and not self.dragged and Crowded(ns.window, left, right, bottom, top) then
 			self:MakeRoom()
 		end
 		ns.window:PlaceTooltip()

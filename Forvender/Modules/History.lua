@@ -381,13 +381,14 @@ end
 
 function History:Build(page)
 	ui = { filters = {}, totals = {} }
-	local width = page:GetWidth()
+	local width, simple = page:GetWidth(), ns.window:IsSimple()
+	local pitch, cardsY = simple and 84 or 92, simple and 114 or CARDS_Y
 
 	local box = UI.Card(page, "panel", "border")
 	box:SetPoint("TOPLEFT", 0, 0)
 	box:SetPoint("TOPRIGHT", 0, 0)
 	box:SetHeight(TOTALS_HEIGHT)
-	for i, name in ipairs({ "SPENT THIS SESSION", "EARNED", "REPAIRS", "BALANCE" }) do
+	for i, name in ipairs({ simple and "SPENT" or "SPENT THIS SESSION", "EARNED", "REPAIRS", "BALANCE" }) do
 		local x = 14 + (i - 1) * (width / 4)
 		local heading = UI.Text(box, 12, "accent")
 		heading:SetPoint("TOPLEFT", x, -9)
@@ -400,8 +401,8 @@ function History:Build(page)
 	left:SetPoint("TOPLEFT", 0, -FILTER_Y - 5)
 	for i, info in ipairs(FILTERS) do
 		local button = CreateFrame("Button", nil, page)
-		button:SetSize(88, 32)
-		button:SetPoint("TOPLEFT", 28 + (i - 1) * 92, -FILTER_Y)
+		button:SetSize(pitch - 4, 32)
+		button:SetPoint("TOPLEFT", 28 + (i - 1) * pitch, -FILTER_Y)
 		button.text = UI.Text(button, 16, "dim")
 		button.text:SetPoint("CENTER")
 		button.text:SetText(info.name)
@@ -414,29 +415,30 @@ function History:Build(page)
 		ui.filters[i] = button
 	end
 	local right = UI.Glyph(page, 22, "RB")
-	right:SetPoint("TOPLEFT", 28 + #FILTERS * 92 + 4, -FILTER_Y - 5)
+	right:SetPoint("TOPLEFT", 28 + #FILTERS * pitch + 4, -FILTER_Y - 5)
 
 	local area = CreateFrame("Frame", nil, page)
-	area:SetPoint("TOPLEFT", 0, -CARDS_Y)
-	area:SetSize(width, page:GetHeight() - CARDS_Y)
-	cards = Kit.Cards(area, 2, 5, {
+	area:SetPoint("TOPLEFT", 0, -cardsY)
+	area:SetSize(width, page:GetHeight() - cardsY)
+	cards = Kit.Cards(area, simple and 1 or 2, 5, {
 		draw = DrawCard,
 		focus = function(entry)
 			FeedPanel(entry)
 			ns.Hints:Refresh()
 		end,
 	})
-	cards.pageText:SetPoint("BOTTOMRIGHT", area, "TOPRIGHT", -2, 14)
+	cards.pageText:SetPoint("BOTTOMRIGHT", area, "TOPRIGHT", -2, simple and 2 or 14)
 end
 
 function History:Refresh()
 	dirty = nil
 	local totals = Log().session
 	local balance = totals.earned - totals.spent - totals.repairs
-	ui.totals[1]:SetText(UI.Money(totals.spent))
-	ui.totals[2]:SetText(UI.Money(totals.earned))
-	ui.totals[3]:SetText(UI.Money(totals.repairs))
-	ui.totals[4]:SetText((balance < 0 and "-" or balance > 0 and "+" or "") .. UI.Money(math.abs(balance)))
+	local Money = ns.window:IsSimple() and function(copper) return copper > 0 and UI.ShortMoney(copper) or "0" end or UI.Money
+	ui.totals[1]:SetText(Money(totals.spent))
+	ui.totals[2]:SetText(Money(totals.earned))
+	ui.totals[3]:SetText(Money(totals.repairs))
+	ui.totals[4]:SetText((balance < 0 and "-" or balance > 0 and "+" or "") .. Money(math.abs(balance)))
 	ui.totals[4]:SetThemeColor(balance < 0 and "bad" or balance > 0 and "good" or "text")
 	ShowList()
 end

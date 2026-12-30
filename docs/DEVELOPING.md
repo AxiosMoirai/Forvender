@@ -106,7 +106,7 @@ tab = {
   Close = function(self) end       optional; the tab is left or the window hides
 }
 - page is the whole area between the tab bar and the hints. It is 1000 x 436 with the side panel on and
-  724 x 436 with it off, so anchor to page's edges. The categories, tiles, side panel and strip are hidden.
+  724 x 436 with it off (402 x 390 in the simple layout), so anchor to page's edges. The categories, tiles, side panel and strip are hidden.
 - usesPanel = true keeps the item panel beside your page, which is then always 724 wide. Feed it with
   ns:SetFocusedItem(item, owner), nil to empty it. item.source is "equipped" (slot), "sell" (bag, slot) or "link"
   (link); priceLabel replaces the word above the price. owner is the focused button, for the docked tooltip.
@@ -146,6 +146,11 @@ ns.db.enabled yourself. The game's window gets our button as a child; the D-pad 
 ## Sorting and filters: Layout.Sort and Layout.Filter (pure). item.kind, item.level, item.classID, item.subclassID are set on
 every item from Items.lua. ns.db.sort is remembered; the filters are cleared for each vendor.
 By type, weapons follow HANDS in Layout.lua (weapon subclass ids, not names). Buy Back always shows what was sold last first.
+
+## The simple layout: ns.db.layout == "simple", in use when ns.window:IsSimple(). Sizes are in Measure (Window.lua). A tab's page is
+402 x 390 there, without the item panel; when the layout changes, the page is thrown away and Build runs again. The category
+column becomes a list over the tiles (`drawer`), and the hints take two lines. The pictures come from tools/make_tabs.py; a new tab
+needs a place in PICTURES. tests/simple.lua checks that nothing sticks out or overlaps. Preview it with LAYOUT=simple.
 
 ## Options can be open without a vendor (ns.Options:Toggle). Then ns.window is hidden: ns.window:Refresh does nothing, and
 an option's onChange must not need a vendor. Mark rows that only make sense at a vendor with atVendor = true.

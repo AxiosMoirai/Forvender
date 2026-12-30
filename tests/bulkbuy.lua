@@ -34,6 +34,7 @@ local function World(spec)
 	function M:GetFrameLevel() return 1 end
 	function M:SetSize(w, h) self.w, self.h = w, h end
 	function M:SetWidth(w) self.w = w end
+	function M:GetWidth() return self.w end
 	function M:SetPoint(...) self.points = { ... } end
 	function M:SetText(t) self.text_ = tostring(t); if self.kind == "Font" then self.text = tostring(t) end end
 	function M:GetText() return self.text_ or "" end

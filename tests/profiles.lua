@@ -21,7 +21,7 @@ end)
 test("its own settings start as they are; changes stay on that character", function()
 	open(); profile(); assert(text("This character uses")); assert(text("Shared settings")); eq(text("Copy settings from"), nil, "nobody to copy from")
 	M.Press("RIGHT"); eq(ns.Profile:IsOwn(), true); eq(win:IsShown(), true); assert(text("Its own settings")); assert(text("Copy settings from")); eq(ns.db.theme, "night"); eq(ns.db.sort, "name"); eq(ns.db.scale, 1.1)
-	M.Press("RB"); M.Press("RIGHT"); assert(ns.db.theme ~= "night"); ns.db.sort = "level"; ns.db.view = "list"; ns.db.tilePrices = false; ns.db.theme = "tide"
+	M.Press("RB"); M.Press("DOWN"); M.Press("RIGHT"); assert(ns.db.theme ~= "night"); ns.db.sort = "level"; ns.db.view = "list"; ns.db.tilePrices = false; ns.db.theme = "tide"
 	eq(ForvenderDB.theme, "night"); eq(ForvenderDB.sort, "name"); login("Alt"); eq(ns.db.theme, "night"); eq(ns.db.sort, "name"); eq(ns.db.tilePrices, true); login("Tester"); eq(ns.db.theme, "tide"); eq(ns.db.sort, "level"); eq(ns.db.tilePrices, false); eq(ns.Theme:Current().key, "tide")
 end)
 test("every setting in Options is per character", function()

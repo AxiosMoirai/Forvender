@@ -218,7 +218,7 @@ local function ReadActions()
 			note = not cost and "Not at this vendor" or not guild and "No guild repairs for you" or cost == 0 and "Nothing to repair" or "The guild bank pays",
 		},
 		{
-			name = "Auto repair", enabled = true, value = MODES[mode], hint = "Change",
+			name = "Auto repair", enabled = true, value = MODES[mode], hint = "Change", other = other,
 			note = other and other .. " does this" or "At every vendor",
 			run = function()
 				ns.Others:Set("autoRepair", NEXT_MODE[mode] or "off", "repair", "off")
@@ -230,7 +230,12 @@ end
 
 local function DrawActions()
 	for i, action in ipairs(actions) do
-		ui.actions[i]:Set(action.name, action.value, action.note, action.enabled, i == actionFocus)
+		local value, note = action.value, action.note
+		if ns.window:IsSimple() then -- one line: the note only where it says why something is off
+			value = action.other and value .. ", " .. note or action.enabled and value or note
+			note = nil
+		end
+		ui.actions[i]:Set(action.name, value, note, action.enabled, i == actionFocus)
 	end
 end
 
@@ -273,7 +278,8 @@ function Service:Build(page)
 	ui.bar:SetPoint("BOTTOMLEFT")
 
 	local area = CreateFrame("Frame", nil, page)
-	local width, height = page:GetWidth(), page:GetHeight() - SUMMARY_HEIGHT - ACTIONS_HEIGHT
+	local simple = ns.window:IsSimple()
+	local width, height = page:GetWidth(), page:GetHeight() - SUMMARY_HEIGHT - (simple and 102 or ACTIONS_HEIGHT)
 	area:SetPoint("TOPLEFT", 0, -SUMMARY_HEIGHT)
 	area:SetSize(width, height)
 	grid = Kit.Grid(area, width, height, {
@@ -293,13 +299,13 @@ function Service:Build(page)
 		end,
 	})
 
-	local each = (width - 16) / 3
+	local each = simple and width or (width - 16) / 3
 	for i = 1, 3 do
-		local button = Kit.Button(page, each, ACTIONS_HEIGHT - 6, function() FocusAction(i) end, function()
+		local button = Kit.Button(page, each, simple and 30 or ACTIONS_HEIGHT - 6, function() FocusAction(i) end, function()
 			FocusAction(i)
 			RunAction(i)
 		end)
-		button:SetPoint("BOTTOMLEFT", (i - 1) * (each + 8), 0)
+		button:SetPoint("BOTTOMLEFT", simple and 0 or (i - 1) * (each + 8), simple and (3 - i) * 34 or 0)
 		ui.actions[i] = button
 	end
 end
@@ -322,6 +328,9 @@ function Service:Refresh()
 	if sum.lowest and sum.damaged > 0 then
 		facts[2] = ("Lowest: %s, %s"):format(sum.lowest.place, Percent(sum.lowest.share))
 	end
+	if ns.window:IsSimple() and facts[2] then
+		facts = { ("%d of %d worn, %s"):format(sum.damaged, #worn, facts[2]:gsub("^L", "l")) }
+	end
 	ui.facts:SetText(table.concat(facts, "     "))
 
 	grid:SetGroups({ { name = "Worn", items = worn }, { name = "In bags", items = carried } },
@@ -341,8 +350,11 @@ end
 
 function Service:OnButton(key, isRepeat)
 	if actionFocus then
-		if key == "LEFT" or key == "RIGHT" then
-			local i = actionFocus + (key == "LEFT" and -1 or 1)
+		local simple = ns.window:IsSimple() -- there the three stand under each other
+		if simple and (key == "LEFT" or key == "RIGHT") then
+			return true
+		elseif simple and (key == "DOWN" or key == "UP" and actionFocus > 1) or key == "LEFT" or key == "RIGHT" then
+			local i = actionFocus + ((key == "LEFT" or key == "UP") and -1 or 1)
 			if actions[i] then
 				FocusAction(i)
 			end

@@ -1,5 +1,7 @@
 -- The vendor window: tabs on top, categories on the left, item tiles in the middle, details of the
 -- focused item on the right (or a strip under the tiles), and button hints along the bottom.
+-- The simple layout is the same window made small: six tiles across, pictures for tabs, the categories in a list that
+-- opens over the tiles, and item details only in the tooltip beside it.
 local ADDON, ns = ...
 
 local Items, Layout, UI, Theme = ns.Items, ns.Layout, ns.UI, ns.Theme
@@ -8,6 +10,8 @@ local WIDTH, WIDE, HEIGHT = 756, 1032, 580 -- without and with the item panel
 local MARGIN, SIDE_WIDTH = 16, 172
 local AREA_X, AREA_Y, AREA_WIDTH = 204, 98, 536
 local BODY = 436 -- height between the tabs and the hints
+local COLUMNS = 8 -- tiles in a row
+local simple = false -- the small layout, from Options
 local areaHeight = BODY -- less when the strip is under the tiles
 local TILE = 54
 local ROW = 32 -- category rows
@@ -47,6 +51,23 @@ local side = {} -- the rows on show in the category column, from SideRows
 local dirty
 
 local Render, Arrange, PlacePage -- defined below
+
+-- The sizes above, for the chosen layout. Returns true if it changed.
+local function Measure()
+	if simple == (ns.db.layout == "simple") then
+		return false
+	end
+	simple = not simple
+	if simple then
+		WIDTH, WIDE, HEIGHT, MARGIN, BODY = 430, 430, 528, 14, 390
+		AREA_X, AREA_Y, AREA_WIDTH, COLUMNS, LINE_WIDTH = 14, 76, 402, 6, 398
+	else
+		WIDTH, WIDE, HEIGHT, MARGIN, BODY = 756, 1032, 580, 16, 436
+		AREA_X, AREA_Y, AREA_WIDTH, COLUMNS, LINE_WIDTH = 204, 98, 536, 8, 264
+	end
+	return true
+end
+local BAR = 32 -- height of the line with the category in the simple layout, above the tiles
 
 ---------------------------------------------------------------------------------------------------------------
 -- Frame
@@ -105,18 +126,19 @@ purse:SetScript("OnEnter", function(self)
 end)
 purse:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-local TITLE_ROOM = 240 -- the vendor's name always gets at least this much
+local TITLE_ROOM = 240 -- less in the simple layout: the vendor's name always gets at least this much
 
 local function FillTop()
 	money:SetText(UI.Money(GetMoney()))
 	title:SetText(UnitName("npc") or "Vendor")
+	local least = simple and 130 or TITLE_ROOM
 	local room = window:GetWidth() - MARGIN - 44 - money:GetStringWidth() - 40
 	local list, shown = Items.Currencies(), ""
 	for i, currency in ipairs(list) do
 		local more = #list > i and "   +" .. #list - i or ""
 		local text = shown .. (i > 1 and "   " or "") .. ("%d |T%s:16:16|t"):format(currency.owned, currency.texture or 134400)
 		purse.text:SetText(text .. more)
-		if purse.text:GetStringWidth() > room - TITLE_ROOM then
+		if purse.text:GetStringWidth() > room - least then
 			purse.text:SetText(shown .. "   +" .. #list - i + 1)
 			break
 		end
@@ -128,33 +150,41 @@ local function FillTop()
 	purse.list = list
 	purse:SetShown(list[1] ~= nil)
 	purse:SetWidth(math.max(purse.text:GetStringWidth(), 1))
-	title:SetWidth(math.max(room - purse.text:GetStringWidth(), TITLE_ROOM))
+	title:SetWidth(math.max(room - purse.text:GetStringWidth(), least))
 end
 
 local function Rule(y)
 	local line = window:CreateTexture(nil, "BORDER")
-	line:SetPoint("TOPLEFT", MARGIN, -y)
-	line:SetPoint("TOPRIGHT", -MARGIN, -y)
 	line:SetHeight(1)
+	function line:PlaceAt(at)
+		self:SetPoint("TOPLEFT", MARGIN, -at)
+		self:SetPoint("TOPRIGHT", -MARGIN, -at)
+	end
+	line:PlaceAt(y)
 	Theme:Paint(line, function(region)
 		local r, g, b = Theme:Get("border")
 		region:SetColorTexture(r, g, b, 0.45)
 	end)
+	return line
 end
-Rule(90)
-Rule(540)
+local upperRule, lowerRule = Rule(90), Rule(540)
 
 -- Tabs
 local leftGlyph = UI.Glyph(window, 24, "LT")
-leftGlyph:SetPoint("TOPLEFT", MARGIN, -56)
 local rightGlyph = UI.Glyph(window, 24, "RT")
+
+local PICTURES = { buy = 0, sell = 1, buyback = 2, service = 3, junk = 4, history = 5, atlas = 6 } -- places in Art\\tabs, four in a row
 
 local function TabButton(info)
 	local button = CreateFrame("Button", nil, window)
 	button:SetSize(104, 32)
 	button.text = UI.Text(button, 17, "dim")
-	button.text:SetPoint("CENTER")
 	button.text:SetText(info.name)
+	button.icon = button:CreateTexture(nil, "ARTWORK")
+	button.icon:SetSize(22, 22)
+	button.icon:SetTexture("Interface\\AddOns\\Forvender\\Art\\tabs")
+	local place = PICTURES[info.key] or 7
+	button.icon:SetTexCoord(place % 4 / 4, place % 4 / 4 + 0.25, math.floor(place / 4) / 2, math.floor(place / 4) / 2 + 0.5)
 	button.line = button:CreateTexture(nil, "ARTWORK")
 	button.line:SetPoint("BOTTOMLEFT", 8, 0)
 	button.line:SetPoint("BOTTOMRIGHT", -8, 0)
@@ -164,16 +194,35 @@ local function TabButton(info)
 	return button
 end
 
+-- Simple: a picture for each tab, and the name only on the open one.
 local function PlaceTabs()
-	local pitch = math.min(108, math.floor((WIDTH - MARGIN * 2 - 60) / #TABS)) -- all of them fit the narrow window
 	table.sort(TABS, function(a, b) return a.order < b.order end)
-	for i, info in ipairs(TABS) do
+	local pitch = math.min(108, math.floor((WIDTH - MARGIN * 2 - 60) / #TABS)) -- all of them fit the narrow window
+	local x, y = MARGIN + 30, simple and -41 or -52
+	local rest = simple and 36
+	leftGlyph:SetPoint("TOPLEFT", MARGIN, y - 4)
+	for _, info in ipairs(TABS) do
 		info.button = info.button or TabButton(info)
-		info.button:ClearAllPoints()
-		info.button:SetWidth(pitch - 4)
-		info.button:SetPoint("TOPLEFT", MARGIN + 30 + (i - 1) * pitch, -52)
+		local button, open = info.button, info.key == tab
+		local width = not simple and pitch or open and WIDTH - MARGIN * 2 - 60 - rest * (#TABS - 1) or rest
+		button:ClearAllPoints()
+		button:SetWidth(width - 4)
+		button:SetPoint("TOPLEFT", x, y)
+		button.icon:SetShown(simple)
+		button.icon:ClearAllPoints()
+		button.text:ClearAllPoints()
+		if simple and open then
+			local wide = button.text:GetStringWidth()
+			button.icon:SetPoint("CENTER", -wide / 2 - 4, 0)
+			button.text:SetPoint("CENTER", 13, 0)
+		else
+			button.icon:SetPoint("CENTER")
+			button.text:SetPoint("CENTER")
+		end
+		button.text:SetShown(not simple or open)
+		x = x + width
 	end
-	rightGlyph:SetPoint("TOPLEFT", MARGIN + 30 + #TABS * pitch + 6, -56)
+	rightGlyph:SetPoint("TOPLEFT", x + 6, y - 4)
 end
 PlaceTabs()
 
@@ -203,6 +252,29 @@ pageText:SetPoint("TOPRIGHT", -6, -4)
 
 local empty = UI.Text(area, 18, "dim")
 empty:SetPoint("CENTER")
+
+-- Simple: which category is open, above the tiles, and the list it opens over them.
+local bar = CreateFrame("Button", nil, window)
+bar:SetHeight(BAR - 6)
+bar.left = UI.Glyph(bar, 22, "LB")
+bar.left:SetPoint("LEFT")
+bar.name = UI.Text(bar, 16, "accent")
+bar.name:SetPoint("LEFT", 32, 0)
+bar.right = UI.Glyph(bar, 22, "RB")
+bar.right:SetPoint("LEFT", bar.name, "RIGHT", 10, 0)
+bar.note = UI.Text(bar, 13, "dim")
+bar.note:SetPoint("RIGHT", -2, 0)
+local drawer = UI.Panel(window, "bg", "border")
+drawer:SetFrameLevel(window:GetFrameLevel() + 20)
+drawer:EnableMouse(true) -- so the tiles underneath do not react
+drawer.back = drawer:CreateTexture(nil, "BACKGROUND", nil, -1) -- nothing shines through
+drawer.back:SetPoint("TOPLEFT", 2, -2)
+drawer.back:SetPoint("BOTTOMRIGHT", -2, 2)
+Theme:Paint(drawer.back, function(region)
+	local r, g, b = Theme:Get("bg")
+	region:SetColorTexture(r, g, b, 1)
+end)
+drawer:Hide()
 
 -- The outline of the focused item sticks out a little, so it would show beside whatever covers the items.
 local outlines = {}
@@ -246,6 +318,11 @@ window.optionsSlot:ClearAllPoints() -- the options cover the categories too, and
 window.optionsSlot:SetPoint("TOPLEFT", MARGIN, -AREA_Y)
 window.optionsSlot:SetSize(WIDTH - MARGIN * 2, BODY)
 
+-- True in the small layout. Pages of tabs are built again when it changes, with page:GetWidth() at 402 x 390.
+function window:IsSimple()
+	return simple
+end
+
 -- Strip about the focused item
 local strip = UI.Panel(window, "panel", "border")
 strip:SetPoint("BOTTOMLEFT", window, "TOPLEFT", MARGIN, -(AREA_Y + BODY))
@@ -265,9 +342,6 @@ strip.owned:SetPoint("RIGHT", strip.price, "LEFT", -18, 0)
 
 ns.Hints.bar = CreateFrame("Frame", nil, window)
 window.hints = ns.Hints.bar
-ns.Hints.bar:SetPoint("BOTTOMLEFT", MARGIN, 4)
-ns.Hints.bar:SetPoint("BOTTOMRIGHT", -MARGIN, 4)
-ns.Hints.bar:SetHeight(32)
 
 ---------------------------------------------------------------------------------------------------------------
 -- Focus
@@ -313,7 +387,7 @@ local function ShowTooltip()
 	end
 	if not tile then
 		VendorTooltipDock:Hide()
-	elseif ns.db.details == "panel" then -- the panel describes the item; beside the window only what you wear
+	elseif ns.db.details == "panel" and not simple then -- the panel describes the item; beside the window only what you wear
 		local slots = Comparing() and ns.Panel:WornSlots(item) or {}
 		if not slots[1] or not VendorTooltipDock:ShowWorn(tile, slots[1], slots[2]) then
 			VendorTooltipDock:Hide()
@@ -484,11 +558,11 @@ local function SelectCategory(key)
 		end
 	end
 	local list = ns.db.view == "list"
-	local columns = list and 2 or 8
+	local columns = list and (simple and 1 or 2) or COLUMNS
 	pages, slots = UI.Paginate(shown, {
 		columns = columns, cellWidth = AREA_WIDTH / columns, height = areaHeight, snap = list and 1 or 2,
 		cellHeight = list and LINE_HEIGHT + 4 or ns.db.tilePrices and 78 or 62,
-	}, function(count) return PageNote(count, count) end)
+	}, function(count) return simple and "" or PageNote(count, count) end)
 	empty:SetShown(#slots == 0)
 end
 
@@ -499,6 +573,7 @@ local function SideRowButton(i)
 	end
 	row = CreateFrame("Button", nil, window)
 	row:SetSize(SIDE_WIDTH, ROW)
+	row:SetFrameLevel(drawer:GetFrameLevel() + 1)
 	UI.Fill(row, "panel")
 	UI.Outline(row, 1, "border")
 	row.glow = row:CreateTexture(nil, "ARTWORK")
@@ -525,15 +600,32 @@ end
 
 local function RenderSide()
 	-- With every kind of item and every action there, the rows get a little lower so that all of them fit.
-	local room = areaHeight - (#side - side.categories) * (ROW + 4) - 4
+	if simple then
+		local opened = zone == "side" and (slots[1] ~= nil or drawer.pulled) or false
+		drawer:SetShown(opened)
+		for _, info in ipairs(side) do
+			if info.key == category then
+				bar.name:SetText(("%s  %d"):format(info.name, info.count or 0))
+			end
+		end
+		if not opened then
+			for _, row in ipairs(rows) do
+				row:Hide()
+			end
+			return
+		end
+	end
+	local ROW = simple and 28 or ROW
+	local left, top, bottom = MARGIN + (simple and 6 or 0), AREA_Y + (simple and BAR + 6 or 0), AREA_Y + (simple and BODY - 6 or areaHeight)
+	local room = bottom - top - (#side - side.categories) * (ROW + 4) - 4
 	local pitch = math.min(ROW + 1, math.floor(room / side.categories))
 	for i, info in ipairs(side) do
 		local row = SideRowButton(i)
 		row:ClearAllPoints()
 		if info.action then -- actions sit at the bottom of the column
-			row:SetPoint("BOTTOMLEFT", window, "TOPLEFT", MARGIN, -(AREA_Y + areaHeight) + (#side - i) * (ROW + 4))
+			row:SetPoint("BOTTOMLEFT", window, "TOPLEFT", left, -bottom + (#side - i) * (ROW + 4))
 		else
-			row:SetPoint("TOPLEFT", MARGIN, -AREA_Y - (i - 1) * pitch)
+			row:SetPoint("TOPLEFT", left, -top - (i - 1) * pitch)
 		end
 		row:SetHeight(info.action and ROW or pitch - 1)
 		row.icon:SetTexture(info.icon)
@@ -594,7 +686,6 @@ local function Tile(i)
 	tile.price = UI.Text(tile, 13, "text")
 	tile.name = UI.Text(tile, 15, "text") -- name and kind only show in the list view
 	tile.name:SetPoint("TOPLEFT", LINE_HEIGHT + 6, -4)
-	tile.name:SetWidth(LINE_WIDTH - LINE_HEIGHT - 12)
 	tile.kind = UI.Text(tile, 12, "dim")
 	tile.kind:SetPoint("BOTTOMLEFT", LINE_HEIGHT + 6, 6)
 	for _, text in ipairs({ tile.name, tile.kind }) do
@@ -627,8 +718,9 @@ local function RenderTile(tile, slot)
 	local list = ns.db.view == "list"
 	local size = list and LINE_HEIGHT or TILE
 	tile:SetSize(list and LINE_WIDTH or TILE, size)
-	tile:SetPoint("TOPLEFT", slot.x + (list and 2 or (AREA_WIDTH / 8 - TILE) / 2), -slot.y - (list and 2 or 4))
+	tile:SetPoint("TOPLEFT", slot.x + (list and 2 or (AREA_WIDTH / COLUMNS - TILE) / 2), -slot.y - (list and 2 or 4))
 	tile.icon:SetSize(size - 4, size - 4)
+	tile.name:SetWidth(LINE_WIDTH - LINE_HEIGHT - 12)
 	tile.icon:SetTexture(item.icon or 134400)
 	local blocked = item.isPurchasable == false or item.isUsable == false
 	local gone = item.numAvailable == 0 or item.locked or (category == "best" and item.best == "keep")
@@ -699,7 +791,8 @@ function Render()
 	local list = pages[page] and pages[page].headers or {}
 	UI.DrawHeadings(area, headers, list)
 
-	pageText:SetText(PageNote(page, #pages))
+	pageText:SetText(simple and "" or PageNote(page, #pages))
+	bar.note:SetText(PageNote(page, #pages))
 	RenderSide()
 end
 
@@ -709,12 +802,44 @@ end
 
 -- Sizes the window for the open tab and the "Item details" setting.
 function Arrange()
-	local panel = ns.db.details ~= "tooltip"
-	areaHeight = panel and BODY or BODY - 50
+	if Measure() then -- the other tabs draw their pages again, at the new size
+		for _, info in ipairs(TABS) do
+			if info.page then
+				info.page:Hide()
+				info.page = nil
+			end
+		end
+	end
+	local panel = ns.db.details ~= "tooltip" and not simple
+	areaHeight = simple and BODY - BAR or panel and BODY or BODY - 50
+	top:SetHeight(simple and 40 or 50)
+	title:SetFont(STANDARD_TEXT_FONT, simple and 19 or 24, "")
+	upperRule:PlaceAt(simple and 74 or 90)
+	lowerRule:PlaceAt(simple and 468 or 540)
+	PlaceTabs()
+	area:SetPoint("TOPLEFT", AREA_X, -AREA_Y - (simple and BAR or 0))
+	area:SetWidth(AREA_WIDTH)
+	bar:SetShown(simple and not custom)
+	bar:SetPoint("TOPLEFT", MARGIN, -AREA_Y - 2)
+	bar:SetPoint("TOPRIGHT", -MARGIN, -AREA_Y - 2)
+	drawer:SetPoint("TOPLEFT", MARGIN, -AREA_Y - BAR)
+	drawer:SetSize(SIDE_WIDTH + 12, BODY - BAR)
+	if not simple or custom then
+		drawer:Hide()
+	end
+	for _, slot in ipairs({ window.pickerSlot, window.previewSlot }) do -- over the category line too
+		slot:SetPoint("TOPLEFT", area, 0, simple and BAR or 0)
+	end
+	window.optionsSlot:SetPoint("TOPLEFT", MARGIN, -AREA_Y)
+	window.optionsSlot:SetSize(WIDTH - MARGIN * 2, BODY)
+	window.hints:SetPoint("BOTTOMLEFT", MARGIN, 4)
+	window.hints:SetPoint("BOTTOMRIGHT", -MARGIN, 4)
+	window.hints:SetHeight(simple and 54 or 32)
+	window.hints.lines = simple and 2 or 1
 	window:SetSize(panel and WIDE or WIDTH, HEIGHT)
 	area:SetHeight(areaHeight)
 	area:SetShown(not custom)
-	strip:SetShown(not custom and not panel)
+	strip:SetShown(not custom and not panel and not simple)
 	ns.Panel:Place(panel and (not custom or custom.usesPanel or false), WIDTH, AREA_Y, BODY)
 	window.confirmSlot:ClearAllPoints()
 	if custom then
@@ -730,7 +855,13 @@ function Arrange()
 end
 
 function PlacePage()
-	if custom.page then
+	if not custom.page then
+		custom.page = CreateFrame("Frame", nil, window)
+		custom.page:SetPoint("TOPLEFT", MARGIN, -AREA_Y)
+		PlacePage()
+		custom:Build(custom.page)
+		CoverChanged() -- for its focus outlines
+	else
 		custom.page:SetSize(custom.usesPanel and WIDTH - MARGIN * 2 or window:GetWidth() - MARGIN * 2, BODY)
 	end
 end
@@ -751,6 +882,7 @@ function window:Refresh()
 	for _, info in ipairs(TABS) do
 		info.button.line:SetShown(info.key == tab)
 		info.button.text:SetThemeColor(info.key == tab and "accent" or "dim")
+		info.button.icon:SetVertexColor(Theme:Get(info.key == tab and "accent" or "dim"))
 		if info.key == tab then
 			empty:SetText(info.empty or "")
 		end
@@ -820,6 +952,7 @@ local function OpenTab(key)
 	end
 	tab, custom, customItem, customOwner = key, nil, nil, nil
 	category, zone, focus, sideRow = "all", "grid", nil, 1
+	drawer.pulled = nil
 	ns.db.kind = "all" -- each tab has its own types
 	dirty = nil
 	for _, info in ipairs(TABS) do
@@ -829,13 +962,6 @@ local function OpenTab(key)
 	end
 	if custom then
 		Arrange()
-		if not custom.page then
-			local page = CreateFrame("Frame", nil, window)
-			page:SetPoint("TOPLEFT", MARGIN, -AREA_Y)
-			custom.page = page
-			PlacePage()
-			custom:Build(page)
-		end
 		custom.page:Show()
 	end
 end
@@ -1025,6 +1151,16 @@ function window:OnButton(key, isRepeat)
 		if not custom:OnButton(key, isRepeat) and key == "B" and not isRepeat then
 			self:Hide()
 		end
+	elseif simple and zone == "side" and not slots[1] and not drawer.pulled and (key == "A" or key == "LEFT" or key == "DOWN") then
+		drawer.pulled = true -- nothing here, so the list of categories was still closed
+		FocusChanged()
+	elseif key == "B" and drawer:IsShown() and not isRepeat then
+		if focus then
+			FocusSlot(focus)
+		else
+			drawer.pulled = nil
+			FocusChanged()
+		end
 	elseif key == "UP" or key == "DOWN" or key == "LEFT" or key == "RIGHT" then
 		if zone == "side" then
 			if key == "RIGHT" then
@@ -1131,13 +1267,15 @@ ns.Hints.default = function()
 	if ns.Preview:Can(item) then
 		list[#list + 1] = { "Y", "Preview" }
 	end
-	list[#list + 1] = { "LB", "" }
-	list[#list + 1] = { "RB", "Category" }
+	if not simple then -- there they stand beside the category
+		list[#list + 1] = { "LB", "" }
+		list[#list + 1] = { "RB", "Category" }
+	end
 	list[#list + 1] = { "LS", "View and sort" }
 	AddCompareHint(list)
 	AddBagsHint(list)
 	list[#list + 1] = { "MENU", "Options" }
-	list[#list + 1] = { "B", "Close" }
+	list[#list + 1] = { "B", drawer:IsShown() and "Back" or "Close" }
 	return list
 end
 
@@ -1227,6 +1365,20 @@ window:HookScript("OnHide", function(self)
 		CloseMerchant() -- tells the server; harmless when the vendor closed first
 	end
 	ns:Fire("WINDOW_HIDDEN")
+end)
+
+bar:SetScript("OnClick", function()
+	drawer.pulled = not drawer:IsShown() or nil
+	if drawer.pulled then
+		for i, info in ipairs(side) do
+			if info.key == category then
+				zone, sideRow = "side", i
+			end
+		end
+		FocusChanged()
+	else
+		FocusSlot(focus or slots[1])
+	end
 end)
 
 area:SetScript("OnMouseWheel", function(_, delta)

@@ -250,7 +250,7 @@ local side = {}
 
 local function DrawSide()
 	for i, row in ipairs(side) do
-		ui.side[i]:Set(row.name, row.value, row.note, row.enabled, i == sideFocus)
+		ui.side[i]:Set(row.name, row.value, not ns.window:IsSimple() and row.note or nil, row.enabled, i == sideFocus)
 	end
 end
 
@@ -289,9 +289,11 @@ end
 
 function Junk:Build(page)
 	ui = { side = {} }
-	local box = UI.Card(page, "panel", "border")
+	local simple = ns.window:IsSimple() -- the numbers in one line, then the tiles, and the column below them, two and two
+	local half = (page:GetWidth() - 6) / 2
+	local box = (simple and UI.Panel or UI.Card)(page, "panel", "border") -- too low for the larger border
 	box:SetPoint("TOPLEFT", 0, 0)
-	box:SetSize(SIDE, 104)
+	box:SetSize(simple and page:GetWidth() or SIDE, simple and 36 or 104)
 	local heading = UI.Text(box, 13, "accent")
 	heading:SetPoint("TOPLEFT", 12, -10)
 	heading:SetText("READY TO SELL")
@@ -299,21 +301,37 @@ function Junk:Build(page)
 	ui.count:SetPoint("TOPLEFT", 12, -30)
 	ui.worth = UI.Text(box, 16, "text")
 	ui.worth:SetPoint("BOTTOMLEFT", 12, 12)
+	if simple then
+		ui.count:SetFont(STANDARD_TEXT_FONT, 16, "")
+		heading:ClearAllPoints()
+		heading:SetPoint("LEFT", 14, 0)
+		ui.count:ClearAllPoints()
+		ui.count:SetPoint("LEFT", heading, "RIGHT", 16, 0)
+		ui.worth:ClearAllPoints()
+		ui.worth:SetPoint("RIGHT", -14, 0)
+	end
 
 	local y = 112
 	for i, height in ipairs(ROW_HEIGHTS) do
-		local button = Kit.Button(page, SIDE, height, function() FocusSide(i) end, function()
+		local button = Kit.Button(page, simple and half or SIDE, simple and 32 or height, function() FocusSide(i) end, function()
 			FocusSide(i)
 			RunSide(i)
 		end)
-		button:SetPoint("TOPLEFT", 0, -y)
+		if simple then
+			button:SetPoint("BOTTOMLEFT", (i - 1) % 2 * (half + 6), i < 3 and 38 or 0)
+		else
+			button:SetPoint("TOPLEFT", 0, -y)
+		end
 		ui.side[i] = button
 		y = y + height + 6
 	end
 
 	local width, height = page:GetWidth() - SIDE - GAP, page:GetHeight()
+	if simple then
+		width, height = page:GetWidth(), page:GetHeight() - 44 - 74
+	end
 	local area = CreateFrame("Frame", nil, page)
-	area:SetPoint("TOPLEFT", SIDE + GAP, 0)
+	area:SetPoint("TOPLEFT", simple and 0 or SIDE + GAP, simple and -44 or 0)
 	area:SetSize(width, height)
 	grid = Kit.Grid(area, width, height, {
 		focus = function(item)
@@ -364,7 +382,20 @@ function Junk:Close()
 end
 
 function Junk:OnButton(key, isRepeat)
-	if sideFocus then
+	local simple = ns.window:IsSimple()
+	if simple and sideFocus and (key == "UP" or key == "DOWN" or key == "LEFT" or key == "RIGHT") then
+		if key == "LEFT" or key == "RIGHT" then
+			local i = sideFocus + (key == "LEFT" and -1 or 1)
+			if math.ceil(i / 2) == math.ceil(sideFocus / 2) then
+				FocusSide(i)
+			end
+		elseif side[sideFocus + (key == "UP" and -2 or 2)] then
+			FocusSide(sideFocus + (key == "UP" and -2 or 2))
+		elseif key == "UP" and not isRepeat and grid.focus then
+			FocusSide(nil)
+		end
+		return true
+	elseif sideFocus then
 		if key == "UP" or key == "DOWN" then
 			local i = sideFocus + (key == "UP" and -1 or 1)
 			if side[i] then
@@ -384,8 +415,8 @@ function Junk:OnButton(key, isRepeat)
 			if not isRepeat then
 				FocusSide(1)
 			end
-		else
-			grid:Move(key)
+		elseif not grid:Move(key) and simple and key == "DOWN" and not isRepeat then
+			FocusSide(1)
 		end
 		return true
 	end
