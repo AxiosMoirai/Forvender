@@ -18,14 +18,48 @@ function UI.Text(parent, size, color)
 	return text
 end
 
--- The heading over a group of items.
-function UI.Heading(group)
-	return ("%s  %d"):format(group.name:upper(), group.count or #group.items)
+-- The heading over a group of items: capitals, or smaller for a group in a section.
+local HEADING, LABEL = 15, 13
+
+local function Heading(name, count, label)
+	return ("%s  %d"):format(label and name or name:upper(), count)
 end
 
-local rulers = {}
+-- Draws the headings of one page into `parent`. `pool` is a table that keeps the pieces between calls.
+function UI.DrawHeadings(parent, pool, list)
+	for i, info in ipairs(list) do
+		local heading = pool[i]
+		if not heading then
+			heading = { big = UI.Text(parent, HEADING, "accent"), small = UI.Text(parent, LABEL, "dim"), line = parent:CreateTexture(nil, "ARTWORK") }
+			heading.line:SetHeight(1)
+			ns.Theme:Paint(heading.line, function(region)
+				local r, g, b = ns.Theme:Get("border")
+				region:SetColorTexture(r, g, b, 0.55)
+			end)
+			pool[i] = heading
+		end
+		local text = info.label and heading.small or heading.big
+		heading.big:SetShown(not info.label)
+		heading.small:SetShown(info.label and true or false)
+		text:ClearAllPoints()
+		text:SetPoint("TOPLEFT", info.x + 6, -info.y - (info.label and 1 or 4))
+		text:SetText(Heading(info.name, info.count, info.label))
+		heading.line:ClearAllPoints()
+		heading.line:SetPoint("TOPLEFT", info.x + 6, -info.y - (info.label and 17 or 22))
+		heading.line:SetWidth(info.width - 14)
+		heading.line:SetShown(not info.section) -- the groups in it have their own
+	end
+	for i = #list + 1, #pool do
+		pool[i].big:Hide()
+		pool[i].small:Hide()
+		pool[i].line:Hide()
+	end
+end
+
+local rulers, hidden = {}, CreateFrame("Frame") -- texts that are only measured
+hidden:Hide()
 local function WidthOf(words, size)
-	rulers[size] = rulers[size] or UI.Text(CreateFrame("Frame"), size)
+	rulers[size] = rulers[size] or UI.Text(hidden, size)
 	rulers[size]:SetText(words)
 	return rulers[size]:GetStringWidth()
 end
@@ -33,7 +67,10 @@ end
 -- Layout.Paginate with real text widths. note(count) is the text in the top right corner when there are that many
 -- pages; headings on the first row stay clear of it.
 function UI.Paginate(groups, metrics, note)
-	metrics.headingWidth = function(group) return WidthOf(UI.Heading(group), 15) + 18 end
+	metrics.headingWidth = function(group)
+		return WidthOf(Heading(group.name, #group.items, group.section), group.section and LABEL or HEADING) + 14
+	end
+	metrics.header, metrics.label, metrics.gap = 24, 19, metrics.gap or 6
 	metrics.reserve = 0
 	local pages, slots
 	for _ = 1, 3 do -- less room can mean one more page, and a longer note

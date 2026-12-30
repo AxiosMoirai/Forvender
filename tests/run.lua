@@ -122,7 +122,7 @@ test("bumpers change tabs, triggers change category; can be flipped, hints follo
 end)
 test("sorting and filters", function()
 	open(); ns.db.sort = "price"; win:Refresh(); local last = 0; win:SetTab("buy"); repeat local i = ns:GetFocusedItem(); if i.category == "use" then assert(i.price >= last); last = i.price end; M.Press("RIGHT") until i.category ~= "use"
-	ns.db.sort = "type"; M.items[12].subclass, M.items[13].subclass, M.items[22].subclass = 14, 8, 15; win:SetTab("buy"); M.Press("RB"); M.Press("RB"); eq(name(), "Fishing Pole"); assert(visible("TWO-HANDED SWORDS")); assert(visible("MISCELLANEOUS")); M.Press("RB"); eq(ns:GetFocusedItem().category, "armor")
+	ns.db.sort = "type"; M.items[12].subclass, M.items[13].subclass, M.items[22].subclass = 14, 8, 15; win:SetTab("buy"); M.Press("RB"); M.Press("RB"); eq(name(), "Fishing Pole"); assert(visible("TWO-HANDED")); assert(visible("Swords")); assert(visible("ONE-HANDED")); assert(visible("Daggers")); assert(visible("OTHER WEAPONS")); assert(visible("Miscellaneous")); M.Press("RB"); eq(ns:GetFocusedItem().category, "armor")
 	win:SetTab("buy"); M.Press("LS"); assert(visible("Sort by")); M.Press("DOWN"); M.Press("DOWN"); M.Press("RIGHT"); eq(ns.db.kind ~= "all", true); M.Press("DOWN"); M.Press("DOWN"); M.Press("RIGHT"); M.Press("B")
 	assert(visible("filtered out")); for _, f in ipairs(M.regions) do if f.slot and f:IsVisible() then eq(f.slot.item.kind, ns.db.kind) end end
 	M.Press("LS"); M.Press("X"); M.Press("B"); eq(ns.db.kind, "all"); eq(ns.db.usable, false); eq(visible("filtered out"), nil)
@@ -135,13 +135,13 @@ test("by type: one-handed, two-handed, ranged, other; each by level, whatever th
 	local got = L.Sort(list, "type"); for i, s in ipairs(want) do eq(got[i].subclassID, s) end; eq(got[#got].classID, 4)
 	local swords = L.Sort({ { classID = 2, subclassID = 7, name = "b", level = 3, equipLoc = "INVTYPE_WEAPON" }, { classID = 2, subclassID = 7, name = "c", level = 9, equipLoc = "INVTYPE_WEAPONOFFHAND" }, { classID = 2, subclassID = 7, name = "a", level = 3, equipLoc = "INVTYPE_WEAPONMAINHAND" } }, "type")
 	eq(swords[1].name .. swords[2].name .. swords[3].name, "cab")
-	table.remove(got); local hands = L.ByHand({ key = "weapons", name = "Weapons", items = got }); eq(#hands, 4); eq(hands[1].name, "One-handed weapons"); eq(#hands[1].items, 5); eq(#hands[2].items, 5); eq(#hands[3].items, 5); eq(hands[4].name, "Other weapons")
+	table.remove(got); local hands = L.ByHand({ key = "weapons", name = "Weapons", items = got }); eq(#hands, 4); eq(hands[1].name, "One-handed"); eq(#hands[1].items, 5); eq(#hands[2].items, 5); eq(#hands[3].items, 5); eq(hands[4].name, "Other weapons")
 	local was = { M.items[12].subclass, M.items[13].subclass, M.items[22].subclass, M.items[23].subclass }; M.items[12].subclass, M.items[13].subclass, M.items[22].subclass, M.items[23].subclass = 0, 8, 15, 20
 	for _, view in ipairs({ "grid", "list" }) do ns.db.view, ns.db.sort = view, "type"; open(); win:SetTab("buy")
-		assert(visible("ONE-HANDED WEAPONS") or visible("One-handed weapons")); assert(visible("TWO-HANDED WEAPONS") or visible("Two-handed weapons")); assert(visible("OTHER WEAPONS") or visible("Other weapons")); assert(not visible("RANGED WEAPONS"))
+		assert(visible("ONE-HANDED") or visible("One-handed")); assert(visible("TWO-HANDED") or visible("Two-handed")); assert(visible("OTHER WEAPONS") or visible("Other weapons")); assert(not visible("RANGED"))
 		local order = {}; for _ = 1, 40 do local i = ns:GetFocusedItem(); if i and i.category == "weapons" and order[#order] ~= i.name then order[#order + 1] = i.name end; M.Press("RIGHT") end
 		eq(table.concat(order, ", "), "Mining Pick, Skinning Knife, Gleaming Claymore, Fishing Pole"); end
-	ns.db.view, ns.db.sort = "grid", "vendor"; open(); assert(not visible("ONE-HANDED WEAPONS")); M.items[12].subclass, M.items[13].subclass, M.items[22].subclass, M.items[23].subclass = unpack(was, 1, 4)
+	ns.db.view, ns.db.sort = "grid", "vendor"; open(); assert(not visible("ONE-HANDED")); M.items[12].subclass, M.items[13].subclass, M.items[22].subclass, M.items[23].subclass = unpack(was, 1, 4)
 end)
 test("small groups share a row: no overlaps, no lost room, the D-pad reaches everything", function()
 	local L = ns.Layout; local function G(name, n) local g = { name = name, items = {} }; for i = 1, n do g.items[i] = { key = name .. i } end return g end
@@ -174,6 +174,23 @@ test("small groups share a row: no overlaps, no lost room, the D-pad reaches eve
 			end
 		end
 		for _, a in ipairs(slots) do for _, k in ipairs({ "UP", "DOWN" }) do local t = L.Move(pages, slots, a, k); if t then assert(k == "DOWN" and t.n > a.n or k == "UP" and t.n < a.n) end end end
+	end
+end)
+test("sections: a heading each, a new row each, groups inside them line up", function()
+	local L = ns.Layout; local function G(section, name, n) local g = { section = section, name = name, items = {} }; for i = 1, n do g.items[i] = { key = section .. name .. i } end return g end
+	local o = { columns = 8, cellWidth = 67, height = 436, header = 24, label = 19, gap = 6, cellHeight = 78, snap = 2, headingWidth = function(g) return #g.name * 7 + 14 end }
+	local vendor = { G("One", "Axes", 2), G("One", "Maces", 2), G("One", "Swords", 2), G("One", "Daggers", 2), G("Two", "Axes", 2), G("Two", "Maces", 2), G("Two", "Swords", 2), G("Two", "Staves", 2), G("Ranged", "Bows", 2) }
+	local p, s = L.Paginate(vendor, o); eq(#p, 1); eq(#p[1].lines, 3); eq(#p[1].lines[1], 8); eq(#p[1].lines[2], 8); eq(#p[1].headers, 12); eq(p[1].headers[1].count, 8); eq(p[1].headers[1].section, true); eq(p[1].headers[2].label, true); eq(p[1].headers[3].x, 134)
+	eq(L.Move(p, s, s[5], "DOWN"), s[13]); eq(L.Move(p, s, s[16], "DOWN"), s[18]); eq(L.Move(p, s, s[8], "RIGHT"), s[9]); eq(L.Move(p, s, s[9], "LEFT"), "side")
+	math.randomseed(9)
+	for _ = 1, 300 do
+		local groups, total = {}, 0; for i = 1, math.random(1, 14) do groups[i] = G("S" .. math.floor(i / 4), "x" .. i, math.random() < .8 and math.random(1, 5) or math.random(1, 30)); total = total + #groups[i].items end
+		local pages, slots = L.Paginate(groups, o); eq(#slots, total)
+		for pi, page in ipairs(pages) do
+			eq(page.headers[1].section, true, "a page starts with its section")
+			local current; for _, h in ipairs(page.headers) do if h.section then current = h.name; eq(h.x, 0) else eq(h.x % 134, 0, "steady columns"); assert(h.x + h.width <= 536); for _, a in ipairs(slots) do if a.page == pi and a.y == h.y + 19 and a.x == h.x then assert(a.item.key:find(current .. h.name, 1, true) == 1) end end end end
+			for _, a in ipairs(slots) do if a.page == pi then assert(a.y + 78 <= 436); for _, h in ipairs(page.headers) do assert(h.y + (h.label and 19 or 24) <= a.y or h.y >= a.y + 78, "a heading over a tile") end end end
+		end
 	end
 end)
 test("the first row of groups stays clear of the page number, also when it gets longer", function()
@@ -278,6 +295,18 @@ test("button icons: automatic, Xbox, PlayStation or generic, changed at once fro
 	M.Press("B"); g:Hide(); C_Texture.GetAtlasInfo = info; pick("auto")
 end)
 local solo = function() return ForvenderOptionsFrame end
+test("to the game's window and back in the middle of a visit, by pad and mouse, in both UIs; remembered", function()
+	local back = ForvenderBackButton
+	for _, pad in ipairs({ true, false }) do
+		style(pad); open(); eq(back:IsShown(), false); local closed, stock = M.closed or 0, name()
+		repeat M.Press("LEFT") until ns.window:IsShown() and not ns:GetFocusedItem(); for _ = 1, 15 do M.Press("DOWN") end; M.Press("UP"); if pad then assert(visible("Switch")) end; M.Press("A")
+		eq(win:IsShown(), false); eq(MerchantFrame:IsShown(), true); eq(MerchantFrame:GetScale(), 1); eq(MerchantFrame:GetAlpha(), 1); eq(M.vendor, true, "the visit goes on"); eq(M.closed or 0, closed); eq(ns.db.enabled, false); eq(back:IsVisible(), true); eq(SmartNavigation:GetAlpha(), 1); eq(bags:IsShown(), true); eq(M.bind, nil)
+		M.Tick(.1); eq(M.Press("A"), false, "the controller is the game's"); MerchantFrame:Hide(); eq(M.vendor, false); M.Talk(); eq(win:IsShown(), false, "remembered"); eq(MerchantFrame:GetScale(), 1)
+		back.scripts.OnClick(back); eq(win:IsShown(), true); eq(MerchantFrame:GetAlpha(), 0); assert(MerchantFrame:GetScale() < .01); eq(back:IsShown(), false); eq(M.vendor, true); eq(name(), stock); M.Tick(.1); eq(M.Press("RIGHT"), true)
+		SlashCmdList.FORVENDER("off"); eq(win:IsShown(), false); eq(M.vendor, true); eq(back:IsShown(), true); SlashCmdList.FORVENDER("on"); eq(win:IsShown(), true); win:Hide(); eq(M.vendor, false); eq(MerchantFrame:IsShown(), false); eq(MerchantFrame:GetScale(), 1)
+	end
+	style(true)
+end)
 test("options without a vendor: chat, minimap, addon list; settings change without touching vendor or bags", function()
 	win:Hide(); M.calls = {}; local n = #M.regions; SlashCmdList.FORVENDER(""); eq(solo():IsShown(), true); eq(win:IsShown(), false); eq(MerchantFrame:IsShown(), false); eq(bags:IsShown(), false); eq(SLASH_FORVENDER2, "/fv")
 	assert(visible("Window size")); assert(visible("Close")); eq(M.Press("DOWN"), true); M.Press("RIGHT"); eq(ns.db.scale, 1.1); assert(math.abs(solo():GetScale() - 1.1) < .001); M.Press("LEFT"); eq(ns.db.scale, 1)
@@ -316,5 +345,12 @@ test("a job another addon does is off here, with a note, unless turned on anyway
 	ns.Others = { Handles = function() error("changed") end }; ns.db.openBags = true; eq(ns.Options:Value("openBags"), true); ns.Others = old
 end)
 test("a size that does not fit the screen is held back", function() ns.db.openBags = false; win:Hide(); ns.db.scale = 1.6; open(); assert(win:GetWidth() * win:GetScale() <= 1600.01 and win:GetScale() > 1.5); ns.db.scale, ns.db.openBags = 1, true end)
+test("back and forth with the bags switched off: at once in the standard UI, after a /reload in the gamepad UI", function()
+	local back = ForvenderBackButton; style(false); ns.db.openBags = false; open(); eq(win:IsShown(), true); eq(MerchantFrame:IsShown(), false)
+	ns:SetEnabled(false); eq(win:IsShown(), false); eq(MerchantFrame:IsVisible(), true); eq(MerchantFrame:GetScale(), 1); eq(M.vendor, true); eq(back:IsVisible(), true)
+	back.scripts.OnClick(back); eq(win:IsShown(), true); assert(MerchantFrame:GetScale() < .01); eq(M.vendor, true); win:Hide(); eq(M.vendor, false); eq(MerchantFrame:IsShown(), false); eq(MerchantFrame:GetScale(), 1); eq(MerchantFrame:GetAlpha(), 1)
+	ns:SetEnabled(false); open(); eq(win:IsShown(), false); eq(MerchantFrame:IsVisible(), true); MerchantFrame:Hide(); ns:SetEnabled(true)
+	style(true); open(); eq(ns:SetEnabled(false), true); eq(win:IsShown(), true, "still ours"); eq(M.vendor, true); open(); eq(win:IsShown(), true); eq(MerchantFrame:IsShown(), false); eq(ns:SetEnabled(true), nil); ns.db.openBags = true; win:Hide()
+end)
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

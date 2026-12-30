@@ -50,17 +50,18 @@ function Layout.Group(items)
 	return groups
 end
 
--- The order of weapons when sorting by type. `types` are weapon subclass ids (Enum.ItemWeaponSubclass), so this
--- works in every language. Any other weapon, such as a fishing pole, comes last.
+-- The order of weapons when sorting by type, with weapon subclass ids (Enum.ItemWeaponSubclass), so this works in
+-- every language. Any other weapon, such as a fishing pole, comes last.
 local HANDS = {
-	{ name = "One-handed weapons", types = { 0, 4, 7, 15, 13, 9, 11, 12 } }, -- axes, maces, swords, daggers, fist weapons
-	{ name = "Two-handed weapons", types = { 1, 5, 8, 6, 10 } }, -- axes, maces, swords, polearms, staves
-	{ name = "Ranged weapons", types = { 2, 18, 3, 16, 19 } }, -- bows, crossbows, guns, thrown, wands
+	{ name = "One-handed", { 0, "Axes" }, { 4, "Maces" }, { 7, "Swords" }, { 15, "Daggers" }, { 13, "Fist weapons" },
+		{ 9, "Warglaives" }, { 11, "Claws" }, { 12, "Claws" } },
+	{ name = "Two-handed", { 1, "Axes" }, { 5, "Maces" }, { 8, "Swords" }, { 6, "Polearms" }, { 10, "Staves" } },
+	{ name = "Ranged", { 2, "Bows" }, { 18, "Crossbows" }, { 3, "Guns" }, { 16, "Thrown" }, { 19, "Wands" } },
 }
-local handOf, weaponRank = {}, {}
+local handOf, typeOf, weaponRank = {}, {}, {}
 for i, hand in ipairs(HANDS) do
-	for j, subclass in ipairs(hand.types) do
-		handOf[subclass], weaponRank[subclass] = hand.name, i * 100 + j
+	for j, info in ipairs(hand) do
+		handOf[info[1]], typeOf[info[1]], weaponRank[info[1]] = hand.name, info[2], i * 100 + j
 	end
 end
 
@@ -145,33 +146,55 @@ function Layout.ByKind(group)
 end
 
 -- Weapons in one hand, in two hands, ranged ones and the rest.
+local function HandOf(item)
+	return handOf[item.subclassID] or "Other weapons"
+end
+
 function Layout.ByHand(group)
-	return Split(group, function(item) return handOf[item.subclassID] or "Other weapons" end)
+	return Split(group, HandOf)
+end
+
+-- The same as sections, with a group in them for each type: One-handed > Axes, Maces...
+function Layout.ByHandAndType(group)
+	local groups = {}
+	for _, hand in ipairs(Layout.ByHand(group)) do
+		local types = Split(hand, function(item) return typeOf[item.subclassID] or item.kind ~= "" and item.kind or "Other" end)
+		for _, kind in ipairs(types) do
+			kind.section = hand.name
+			groups[#groups + 1] = kind
+		end
+	end
+	return groups
 end
 
 -- Flows groups into pages of `metrics.height`, with `metrics.gap` between one row of groups and the next heading.
 -- Groups that fit on one line stand side by side, each under its own heading, as long as there is room for the
 -- items and for the heading. Any other group starts at the left, and goes on below or on the next page.
+-- Groups with the same `section` stand together under a heading of their own, which starts a new row.
+--   metrics.snap                 groups start at every so many columns, so that rows line up
 --   metrics.headingWidth(group)  how wide its heading is
+--   metrics.header, .label       room for a heading, and for the heading of a group in a section
 --   metrics.reserve              what the page number takes from the top right corner
--- Returns pages = { { headers = { { name, count, x, y } }, lines = { { slot, ... } } } } and a flat list
--- of slots = { item, page, line, col, x, y, n }. A line can have empty columns between two groups.
+-- Returns pages = { { headers = { { name, count, x, y, width, label, section } }, lines = { { slot, ... } } } } and a flat
+-- list of slots = { item, page, line, col, x, y, n }. A line can have empty columns between two groups.
 function Layout.Paginate(groups, metrics)
 	local pages, slots = {}, {}
-	local columns, cellWidth = metrics.columns, metrics.cellWidth
-	local page, y
-	local row -- the last row, while it still takes groups: { line, y, col = the next free column }
+	local columns, cellWidth, snap = metrics.columns, metrics.cellWidth, metrics.snap or 1
+	local page, y, section
+	local row -- the last row, while it still takes groups: { y, col = the next free column }
 
 	local function NewPage()
 		page = { headers = {}, lines = {} }
 		pages[#pages + 1] = page
-		y = 0
-		row = nil
+		y, row, section = 0, nil, nil
 	end
 	NewPage()
 
-	local function AddHeader(group, col, top)
-		page.headers[#page.headers + 1] = { name = group.name, count = #group.items, x = (col - 1) * cellWidth, y = top }
+	local function AddHeader(name, count, col, span, top, label)
+		page.headers[#page.headers + 1] = {
+			name = name, count = count, x = (col - 1) * cellWidth, y = top,
+			width = math.min(span, columns - col + 1) * cellWidth, label = label,
+		}
 	end
 
 	-- Puts items from `index` on into the line that is number `n` on the page. Returns the first one left over.
@@ -190,34 +213,51 @@ function Layout.Paginate(groups, metrics)
 		return index
 	end
 
+	local counts = {}
 	for _, group in ipairs(groups) do
-		local index = 1
+		if group.section then
+			counts[group.section] = (counts[group.section] or 0) + #group.items
+		end
+	end
+
+	for _, group in ipairs(groups) do
+		local index, count = 1, #group.items
+		local label = group.section ~= nil
+		local header = label and metrics.label or metrics.header
 		local heading = metrics.headingWidth and metrics.headingWidth(group) or 0
-		while index <= #group.items do
-			local left = #group.items - index + 1
+		while index <= count do
+			local left = count - index + 1
 			local span = math.max(left, math.ceil(heading / cellWidth)) -- columns it needs on one line
-			local fits = row and row.col + span - 1 <= columns
+			local wide = math.ceil(span / snap) * snap
+			local fits = row and group.section == section and row.col + span - 1 <= columns
 				and (row.y > 0 or (row.col - 1) * cellWidth + heading <= columns * cellWidth - (metrics.reserve or 0))
 			if fits then
-				AddHeader(group, row.col, row.y)
-				index = FillLine(group, index, #page.lines, row.col, row.y + metrics.header)
-				row.col = row.col + span
+				AddHeader(group.name, count, row.col, wide, row.y, label)
+				index = FillLine(group, index, #page.lines, row.col, row.y + header)
+				row.col = row.col + wide
 			else
 				if y > 0 then
 					y = y + (metrics.gap or 0)
 				end
 				-- A heading needs room for at least one line under it.
-				if y > 0 and y + metrics.header + metrics.cellHeight > metrics.height then
+				local above = header + (label and group.section ~= section and metrics.header or 0)
+				if y > 0 and y + above + metrics.cellHeight > metrics.height then
 					NewPage()
 				end
-				row = left <= columns and { y = y, col = 1 + span } or nil
-				AddHeader(group, 1, y)
-				y = y + metrics.header
-				while index <= #group.items and y + metrics.cellHeight <= metrics.height do
+				if label and group.section ~= section then
+					AddHeader(group.section, counts[group.section], 1, columns, y)
+					page.headers[#page.headers].section = true
+					y = y + metrics.header
+				end
+				section = group.section
+				row = left <= columns and { y = y, col = 1 + wide } or nil
+				AddHeader(group.name, count, 1, wide, y, label)
+				y = y + header
+				while index <= count and y + metrics.cellHeight <= metrics.height do
 					index = FillLine(group, index, #page.lines + 1, 1, y)
 					y = y + metrics.cellHeight
 				end
-				if index <= #group.items then
+				if index <= count then
 					NewPage()
 				end
 			end

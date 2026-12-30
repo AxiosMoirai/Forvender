@@ -2,6 +2,13 @@
 
 All dates are 2026.
 
+## 0.8.0 (December 30)
+
+- Weapons sorted by type have two levels: One-handed, Two-handed and Ranged, with Axes, Maces, Swords and so on under them.
+- Groups that share a row line up from one row to the next, and a thin line shows what belongs to each heading.
+- "WoW window", above Options, switches to the game's own vendor window. A button on that window switches back. Both work in
+  the middle of a visit, and the choice is remembered.
+
 ## 0.7.0 (December 30)
 
 - Small groups stand side by side, each under its own heading, so more fits on a page. A group starts a new row only when

@@ -65,10 +65,14 @@ playing.
 Open them at a vendor, or anywhere with the coin button at the minimap, the game's list of addons there, `/forvender`, or
 `/fv` if no other addon uses that. They close when a fight starts, because you need the controller then.
 
-- `/forvender off` gives the game's own vendor window back, `/forvender on` brings Forvender back.
+To use the game's own vendor window, choose "WoW window" above Options. The "Forvender" button on top of that window
+switches back. Your choice is remembered for the next vendor.
+
+- `/forvender off` and `/forvender on` do the same.
 - `/forvender reset` puts the window back in the middle, at its normal size.
 
-In the gamepad interface, turning "Open bags with the vendor" back on takes a `/reload`.
+In the gamepad interface, turning "Open bags with the vendor" back on takes a `/reload`. While that option is off, so does
+switching to the game's window.
 
 ## For developers
 
