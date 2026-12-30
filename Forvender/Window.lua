@@ -42,6 +42,7 @@ local category = "all"
 local zone = "grid" -- what the D-pad moves in: "grid" or "side"
 local items, groups, pages, slots = {}, {}, {}, {}
 local visible = {} -- the items the filters let through, sorted
+local sets = {} -- armor that belongs together, from Layout.Sets: a category of its own, besides Armor
 local best -- on the Sell tab: what Forever Profiteer would sell here, from Modules/Profiteer.lua
 local focus -- the focused slot from Layout.Paginate
 local page = 1
@@ -486,6 +487,9 @@ local function SideRows()
 	end
 	for _, group in ipairs(groups) do
 		list[#list + 1] = { key = group.key, name = group.name, count = #group.items, icon = group.icon }
+		if group.key == "armor" and sets[1] then
+			list[#list + 1] = { key = "sets", name = "Sets", count = #sets, icon = "Interface\\Icons\\INV_Chest_Cloth_21" }
+		end
 	end
 	list.categories = #list
 	local cost = Items.Repair()
@@ -540,15 +544,26 @@ local function PageNote(at, count)
 	return table.concat(notes, "   ")
 end
 
+local function Lines(list)
+	local count = 0
+	for _, sheet in ipairs(list) do
+		count = count + #sheet.lines
+	end
+	return count
+end
+
 local function SelectCategory(key)
 	category = key
 	local shown = {}
 	if key == "best" then
 		shown[1] = { key = "best", name = "Vendor-best", count = best.stacks, items = Layout.Sort(best.items, ns.db.sort) }
 	end
+	if key == "sets" then
+		shown = sets
+	end
 	for _, group in ipairs(groups) do
 		if (key == "weapons" or key == "armor") and group.key == key and ns.db.sort == "type" then
-			shown = key == "weapons" and Layout.ByHandAndType(group) or Layout.ByKind(group)
+			shown = key == "weapons" and Layout.ByHandAndType(group) or Layout.ByPlace(group)
 		elseif key == "all" and group.key == "weapons" and ns.db.sort == "type" then
 			for _, hand in ipairs(Layout.ByHand(group)) do
 				shown[#shown + 1] = hand
@@ -559,10 +574,19 @@ local function SelectCategory(key)
 	end
 	local list = ns.db.view == "list"
 	local columns = list and (simple and 1 or 2) or COLUMNS
-	pages, slots = UI.Paginate(shown, {
-		columns = columns, cellWidth = AREA_WIDTH / columns, height = areaHeight, snap = list and 1 or 2,
-		cellHeight = list and LINE_HEIGHT + 4 or ns.db.tilePrices and 78 or 62,
-	}, function(count) return simple and "" or PageNote(count, count) end)
+	local function Lay(snap)
+		return UI.Paginate(shown, {
+			columns = columns, cellWidth = AREA_WIDTH / columns, height = areaHeight, snap = snap,
+			cellHeight = list and LINE_HEIGHT + 4 or ns.db.tilePrices and 78 or 62,
+		}, function(count) return simple and "" or PageNote(count, count) end)
+	end
+	pages, slots = Lay(list and 1 or 2)
+	if simple and not list then -- two groups of three fill a row of six, which steps of two columns can't do
+		local others, otherSlots = Lay(3)
+		if Lines(others) < Lines(pages) then
+			pages, slots = others, otherSlots
+		end
+	end
 	empty:SetShown(#slots == 0)
 end
 
@@ -904,6 +928,25 @@ function window:Refresh()
 		groups = #items > 0 and { { key = "sold", name = "Sold just now", icon = "Interface\\Icons\\INV_Misc_Bag_10", items = items } } or {}
 	else
 		groups = Layout.Group(visible)
+	end
+	sets = {}
+	if tab ~= "buyback" then -- a filter hides pieces, but doesn't break up a set
+		local seen = {}
+		for _, item in ipairs(visible) do
+			seen[item] = true
+		end
+		for _, set in ipairs(Layout.Sets(items, Items.SetName)) do
+			local list = {}
+			for _, item in ipairs(set.items) do
+				if seen[item] then
+					list[#list + 1] = item
+				end
+			end
+			if list[1] then
+				set.items = list
+				sets[#sets + 1] = set
+			end
+		end
 	end
 	best = tab == "sell" and ns.Profiteer:Best(items) or nil
 	side = SideRows()

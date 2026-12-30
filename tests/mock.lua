@@ -202,7 +202,8 @@ local function idOf(x) return type(x) == "number" and x or tonumber(tostring(x):
 local function link(id) return ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(id, M.items[id].name) end
 C_Item = {
 	IsDressableItemByID = function(x) local i = M.items[idOf(x)]; return i ~= nil and (i.class == 2 or i.class == 4) end,
-	GetItemInfo = function(x) local i = M.items[idOf(x)]; if i and not i.unloaded then return i.name, link(i.id), i.quality, i.level or 1, 1, "", i.sub or "Item", i.stack, i.loc or "", i.id, i.sell, i.class end end,
+	GetItemInfo = function(x) local i = M.items[idOf(x)]; if i and not i.unloaded then return i.name, link(i.id), i.quality, i.level or 1, 1, "", i.sub or "Item", i.stack, i.loc or "", i.id, i.sell, i.class, i.subclass or 0, 0, 0, i.set, false end end,
+	GetItemSetInfo = function(id) return M.sets and M.sets[id] or "" end,
 	GetItemStats = function(l) return M.items[idOf(l)].stats end,
 	GetItemInfoInstant = function(x) local i = M.items[idOf(x)]; if i then return i.id, "", "", i.loc or "", i.id, i.class, i.subclass or 0 end end,
 	GetItemMaxStackSizeByID = function(id) return M.items[id].stack end, GetItemFamily = function() return 0 end,
@@ -345,6 +346,21 @@ function M.Load(root, extra)
 	M.Fire("ADDON_LOADED", "Forvender"); M.Fire("PLAYER_LOGIN")
 	return ns
 end
+-- A vendor with nothing but cloth: three matching sets, and pieces that belong to none.
+function M.Tailor()
+	M.stock = {}
+	local id = 100
+	local function Add(name, loc, level, price, set)
+		id = id + 1; M.Item(id, name, 4, 1, math.floor(price / 5)); local i = M.items[id]; i.subclass, i.sub, i.loc, i.level, i.set = 1, "Cloth", "INVTYPE_" .. loc, level, set
+		M.stock[#M.stock + 1] = { id = id, price = price }
+	end
+	for _, s in ipairs({ { "Woven", 9, "Boots" }, { "Heavy Weave", 17, "Shoes" }, { "Thick Cloth", 22, "Shoes" } }) do
+		local n, l = s[1], s[2]
+		Add(n .. " Belt", "WAIST", l - 5, l * 30); Add(n .. " Vest", "CHEST", l, l * 103); Add(n .. " Gloves", "HAND", l - 3, l * 41); Add(n .. " " .. s[3], "FEET", l - 4, l * 55); Add(n .. " Bracers", "WRIST", l - 4, l * 33); Add(n .. " Pants", "LEGS", l - 1, l * 97)
+	end
+	Add("Embroidered Hat", "HEAD", 23, 2417); Add("Linen Cloak", "CLOAK", 9, 180); Add("Brown Linen Shirt", "BODY", 1, 50)
+end
+
 function M.World()
 	local I = M.Item
 	I(1, "Refreshing Spring Water", 0, 1, 1, 20); I(2, "Ice Cold Milk", 0, 1, 6, 20); I(3, "Haunch of Meat", 0, 1, 6, 20); I(4, "Mutton Chop", 0, 1, 25, 20)
