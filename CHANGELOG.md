@@ -2,6 +2,10 @@
 
 All dates are 2026.
 
+## 0.5.1 (December 30)
+
+- Fixed: after choosing Generic button icons, the other sets were drawn too large and cut off.
+
 ## 0.5.0 (December 30)
 
 - New option: "Button icons", under Controller. Automatic follows your controller, or choose Xbox, PlayStation or Generic.
