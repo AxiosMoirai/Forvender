@@ -53,7 +53,7 @@ local function Read(style)
 	local light = style.get(WINDOW, "Bright") / 100 * 0.5 -- its textures come out at about half the colour
 	local accent = Accent()
 	return setmetatable({
-		key = "mirror", mirror = true, corner = style.get(WINDOW, "Corners"),
+		key = "mirror", mirror = true, ornament = false, corner = style.get(WINDOW, "Corners"),
 		back = { math.min(1, back[1] * light), math.min(1, back[2] * light), math.min(1, back[3] * light), 1 },
 		panel = { box[1], box[2], box[3], dark and style.get(WINDOW, "BoxOpacity") / 100 or 0.25 },
 		border = { edge[1] * 0.85, edge[2] * 0.85, edge[3] * 0.85, 1 },

@@ -84,7 +84,8 @@ local function look(g)
 	end
 	assert(#t == 1, "pictures shown at once: " .. #t); return t[1]
 end
-local function outlined(panel) for _, p in ipairs(panel.edges) do if p:IsShown() then return true end end return false end
+local function drawn(panel) return panel.ornament and panel.ornament.top:IsShown() or false end
+local function outlined(panel) for _, p in ipairs(panel.edges) do if p:IsShown() then assert(not drawn(panel)); return true end end return drawn(panel) end
 test("its border on the boxes while mirroring, ours in every other theme", function()
 	lend(); pick("mirror"); local box = ns.UI.Card(ns.window, "bg", "accent"); local f = boxes[#boxes]
 	assert(f.card == box and f.lit and f.here and f.back:IsShown() and not outlined(box) and box.fill:IsShown())
@@ -151,6 +152,42 @@ test("the class theme shows the talent page's picture: cut to fit, dimmed, only 
 	ns.db.classArt = "off"; pick("class"); assert(not art()); ns.db.classArt = "soft"
 	for _, theme in ipairs(ns.Themes) do pick(theme.key); assert((art() ~= nil) == (theme.key == "class"), theme.key); assert(Skin.artRow.when() == (theme.key == "class")) end
 	pick("mirror"); assert(not art()); C_Texture.GetAtlasInfo = info; pick("class"); assert(not art() and not Skin.artRow.when(), "a client without the picture")
+end)
+test("each theme and class has its own border on the boxes; Plain Dark a thin line, the mirror theirs", function()
+	local box = ns.UI.Card(ns.window, "bg", "border"); box:SetPoint("TOPLEFT", 200, -100); box:SetSize(264, 400); local seen = {}
+	local function edge() return box.ornament.top.tex:match("edge_(%w+)$") end
+	for _, theme in ipairs(ns.Themes) do
+		pick(theme.key); assert(drawn(box) == (theme.key ~= "plain"), theme.key); assert(box.edges[1]:IsShown() == (theme.key == "plain"))
+		if drawn(box) and theme.key ~= "class" then assert(edge() == theme.key) end
+	end
+	for _, class in ipairs({ "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }) do
+		M.class = class; pick("class"); assert(drawn(box) and edge() == class:lower()); local cell = table.concat(box.ornament.corners[1].coord, ","); assert(not seen[cell]); seen[cell] = true
+		for _, name in ipairs({ "edge_" .. class:lower(), "borders" }) do assert(io.open("Forvender/Art/" .. name .. ".tga", "rb"), name):close() end
+		for i, p in ipairs(box.ornament.pieces) do local v = p.vertex; assert(math.max(v[1], v[2], v[3]) < .93, "too bright") end
+	end
+	local across = box.ornament.top.coord[5]; assert(across == 8, "repeats " .. across); assert(box.ornament.left.coord[3] == 12)
+	box:SetSize(520, 400); box:Run("OnSizeChanged"); assert(box.ornament.top.coord[5] == 16)
+	M.class = "DEATHKNIGHT"; pick("class"); assert(not drawn(box) and box.edges[1]:IsShown(), "a class without one"); M.class = nil
+	box:Hide(); pick("plain")
+end)
+test("paladins are gold in the class theme, not pink; other classes keep the game's colour", function()
+	M.class = "PALADIN"; pick("class"); local r, g, b = Theme:Get("accent"); assert(r > g and g > b + .4, "not gold")
+	local fr, fg, fb = Theme:Get("focus"); local er, eg, eb = Theme:Get("border"); assert(fr + fg + fb > er + eg + eb + .5, "the focus outline does not stand out")
+	ns.db.classColors = "blizzard"; pick("class"); r, g, b = Theme:Get("accent"); assert(b > g, "not the game's pink"); ns.db.classColors = "forvender"
+	M.class = "MAGE"; pick("class"); near(Theme:Get("accent"), .25); M.class = nil; pick("plain")
+end)
+test("any character can have any class's look: colour, border and picture; the rows only show with the class theme", function()
+	local info = C_Texture.GetAtlasInfo; local asked
+	C_Texture.GetAtlasInfo = function(name) if name:find("^talent%-background") then asked = name; return { file = 4242, width = 9, height = 5, leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 } end return info(name) end
+	M.class = "WARRIOR"; local values, labels = Theme:ClassChoices(); assert(#values == 10 and values[1] == "own" and labels[2] == "Druid")
+	for _, class in ipairs(values) do
+		ns.db.classLook = class; pick("class"); local want = (class == "own" and "WARRIOR" or class):lower()
+		assert(Theme:Class():lower() == want and ns.Borders:Name() == want and asked == "talent-background-" .. want, class)
+	end
+	ns.db.classLook = "MAGE"; pick("class"); near(Theme:Get("accent"), .25); M.class = "DRUID"; pick("class"); near(Theme:Get("accent"), .25)
+	ns.db.classLook = "gone"; pick("class"); assert(Theme:Class() == "DRUID"); ns.db.classLook = "own"
+	for _, theme in ipairs(ns.Themes) do pick(theme.key); assert(Skin.classRow.when() == (theme.key == "class") and Skin.colorRow.when() == (theme.key == "class")) end
+	C_Texture.GetAtlasInfo = info; M.class = nil; pick("plain")
 end)
 test("Controller Forever breaks: says so once, uses the first theme", function()
 	ControllerForever.WindowStyle.rgb = function() error("changed") end

@@ -2,7 +2,7 @@
 ## Title: Forvender
 ## Notes: A controller-friendly vendor window. Tiles instead of a list, an item panel and bulk buying.
 ## Author: Axios Moirai
-## Version: 0.13.0
+## Version: 0.14.0
 ## SavedVariables: ForvenderDB, ForvenderAtlas
 ## SavedVariablesPerCharacter: ForvenderLog
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
@@ -14,6 +14,7 @@ Layout.lua
 Themes.lua
 Theme.lua
 UI.lua
+Borders.lua
 Mirror.lua
 Skin.lua
 Input.lua

@@ -24,7 +24,8 @@ just as well.
   specialization, Binds on Equip, and only what you can use or afford.
 - **Special currencies.** See how much you have of what the vendor takes, and return recent purchases for a refund while the
   game still allows it.
-- **Themes.** One in the game's own style to start with, several more, your class colour, and one that follows the look you set in
+- **Themes.** One in the game's own style to start with, several more, one for each class with its own border and
+  background, and one that follows the look you set in
   Controller Forever if you use that.
 - **Settings per character, if you want them.** Share one set between all characters, or give a character its own.
 - **Automation, if you want it.** Open your bags, sell junk, repair. Where another addon already does the job, Forvender
