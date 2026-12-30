@@ -2,6 +2,20 @@
 
 All dates are 2026.
 
+## 0.9.2 (December 30)
+
+- See gear on your character before you buy or sell it, also mounts and pets: press the left stick on an item and choose
+  "Preview on my character", or Ctrl-click it. Turn with the D-pad or by dragging, and take off the rest of your gear with X
+  (Square). Works on Buy, Sell and Buy Back.
+
+## 0.9.1 (December 30)
+
+- Items you made a favorite in Controller Forever are never sold: not one by one, not as junk, not with Vendor-best and not
+  with Forever Profiteer's sell list. They have a star, and Forvender says why when you try. If the favorites can't be read,
+  nothing is sold in bulk.
+- Fixed: after switching to the game's vendor window in the gamepad interface, an empty bar could stretch across the screen
+  under it until the next move.
+
 ## 0.9.0 (December 30)
 
 - If you use Forever Profiteer, its "Sell vendor-best" is now part of the window: a Vendor-best category on the Sell tab

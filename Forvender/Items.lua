@@ -140,7 +140,7 @@ end
 -- because bags may have changed since the tile was drawn.
 function Items.SellItem(item)
 	local info = C_Container.GetContainerItemInfo(item.bag, item.slot)
-	if not AtVendor() or not info or info.isLocked or info.hyperlink ~= item.link then
+	if not AtVendor() or not info or info.isLocked or info.hyperlink ~= item.link or ns.Favorites:Is(info.itemID) then
 		return false
 	end
 	C_Container.UseContainerItem(item.bag, item.slot)

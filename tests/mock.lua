@@ -30,7 +30,9 @@ function R:SetWidth(w) self.w = w end
 function R:SetHeight(h) self.h = h end
 function R:SetScale(s) self.scale = s end
 function R:GetScale() return self.scale end
-function R:GetEffectiveScale() local s, f = 1, self; while f do s = s * (f.scale or 1); f = f.parent end return s end
+function R:SetIgnoreParentScale(on) self.ownScale = on end
+function R:GetChildren() local list = {}; for _, r in ipairs(M.regions) do if r.parent == self and r.kind ~= "Texture" and r.kind ~= "FontString" and r.kind ~= "MaskTexture" then list[#list + 1] = r end end return unpack(list) end
+function R:GetEffectiveScale() local s, f = 1, self; while f do s = s * (f.scale or 1); f = not f.ownScale and f.parent or nil end return s end
 function R:SetPoint(p, a, b, c, d)
 	local rel, rp, x, y
 	if type(a) == "number" then rel, rp, x, y = self.parent, p, a, b
@@ -198,6 +200,7 @@ function M.Item(id, name, class, quality, sell, stack) M.items[id] = { id = id, 
 local function idOf(x) return type(x) == "number" and x or tonumber(tostring(x):match("item:(%d+)")) end
 local function link(id) return ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(id, M.items[id].name) end
 C_Item = {
+	IsDressableItemByID = function(x) local i = M.items[idOf(x)]; return i ~= nil and (i.class == 2 or i.class == 4) end,
 	GetItemInfo = function(x) local i = M.items[idOf(x)]; if i and not i.unloaded then return i.name, link(i.id), i.quality, i.level or 1, 1, "", i.sub or "Item", i.stack, i.loc or "", i.id, i.sell, i.class end end,
 	GetItemStats = function(l) return M.items[idOf(l)].stats end,
 	GetItemInfoInstant = function(x) local i = M.items[idOf(x)]; if i then return i.id, "", "", i.loc or "", i.id, i.class, i.subclass or 0 end end,

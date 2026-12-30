@@ -38,6 +38,14 @@ local ROWS = {
 		help = "Opens these options. So do /forvender and the game's own list of addons at the minimap.",
 		onChange = function() ns:PlaceMinimapButton() end },
 
+	-- `action` rows do something at once, for as long as `when` says there is something to do.
+	{ section = "filter", atVendor = true, name = "Preview on my character", value = "Show", help = "How this item looks on you. With a mouse: Ctrl and click it.",
+		when = function() return ns.Preview:Can(ns:GetFocusedItem()) end,
+		action = function()
+			local item = ns:GetFocusedItem()
+			Options:Close()
+			ns.Preview:Open(item)
+		end },
 	{ section = "filter", key = "view", name = "Show items as", values = { "grid", "list" }, labels = { "Grid", "List with names" } },
 	{ section = "filter", key = "sort", name = "Sort by", values = { "type", "name", "level", "price", "quality", "vendor" },
 		labels = { "Type", "Name", "Item level", "Price", "Rarity", "Vendor's own order" },
@@ -113,7 +121,8 @@ end
 local function OpenSection(i)
 	section, selected, rows = i, 1, {}
 	for _, row in ipairs(ROWS) do
-		if (row.section or "look") == SECTIONS[i].key and not (row.atVendor and slot ~= ns.window.optionsSlot) then
+		if (row.section or "look") == SECTIONS[i].key and not (row.atVendor and slot ~= ns.window.optionsSlot)
+			and (not row.when or row.when()) then
 			if row.fill then
 				row:fill()
 			end
@@ -145,7 +154,7 @@ local function Line(n)
 	end)
 	line:SetScript("OnClick", function(_, button)
 		selected = line.row
-		Change(selected, button == "RightButton" and -1 or 1)
+		Change(selected, button == "RightButton" and -1 or 1, true)
 	end)
 	lines[n] = line
 	return line
@@ -166,18 +175,18 @@ function Draw()
 			line:SetShown(row and true or false)
 		end
 		if row then
-			local current = Options:Value(row.key)
+			local current = row.key and Options:Value(row.key)
 			line.row = i
 			line.name:SetText(row.name)
 			line.name:SetThemeColor(i == selected and "accent" or "text")
 			line.focus:SetShown(i == selected)
 			local label = tostring(current)
-			for v, value in ipairs(row.values) do
+			for v, value in ipairs(row.values or {}) do
 				if value == current then
 					label = row.labels[v]
 				end
 			end
-			line.value:SetText("<  " .. label .. "  >")
+			line.value:SetText(row.action and row.value or "<  " .. label .. "  >")
 		end
 	end
 	local row = rows[selected]
@@ -191,9 +200,15 @@ function Draw()
 	help:SetThemeColor(other and "accent" or "dim")
 end
 
-function Change(i, step)
+-- pressed: with A or a click, not with the D-pad.
+function Change(i, step, pressed)
 	local row = rows[i]
 	if not row then
+		return
+	elseif row.action then
+		if pressed then
+			row.action()
+		end
 		return
 	end
 	local current, at = Options:Value(row.key), 1
@@ -286,7 +301,7 @@ function Options:OnButton(key, isRepeat)
 	elseif key == "LEFT" then
 		Change(selected, -1)
 	elseif key == "RIGHT" or key == "A" then
-		Change(selected, 1)
+		Change(selected, 1, key == "A")
 	elseif key == "LB" or key == "LT" then
 		ShowSection((section - 2) % #SECTIONS + 1)
 	elseif key == "RB" or key == "RT" then
@@ -422,7 +437,7 @@ ns.Confirm = Confirm
 
 local question, box
 
--- question = { title, text, { key, label, onPick }, ... }. B always closes without doing anything.
+-- question = { title, text, { key, label, onPick }, ..., close = "Cancel" }. B always closes without doing anything.
 function Confirm:Ask(new)
 	if not box then
 		box = UI.Panel(ns.window.confirmSlot, "bg", "accent")
@@ -445,7 +460,7 @@ function Confirm:Ask(new)
 	for _, choice in ipairs(new) do
 		hints[#hints + 1] = { choice[1], choice[2] }
 	end
-	hints[#hints + 1] = { "B", "Cancel" }
+	hints[#hints + 1] = { "B", new.close or "Cancel" }
 	ns.Hints:Set(hints)
 end
 

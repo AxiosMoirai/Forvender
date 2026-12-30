@@ -47,13 +47,13 @@ Copy the `Forvender` folder into `World of Warcraft\_forever_\Interface\AddOns` 
 | B (Circle) | Back, close |
 | Bumpers | Previous or next tab |
 | Triggers | Previous or next category. Options can swap these with the bumpers |
-| Left stick, pressed | Grid or list, sorting and filters |
+| Left stick, pressed | Preview the item on your character, grid or list, sorting and filters |
 | Right stick, pressed | Show or hide what you wear, when you are on gear |
 | Menu (Options) | Options |
 | View (Select) | Move between the vendor and your bags |
 
 With the mouse: click to buy, right-click to buy one, turn the wheel for the next page, drag the top to move the window.
-Holding Shift shows what you wear.
+Holding Shift shows what you wear, and Ctrl-click previews an item on your character.
 
 The button hints follow your controller. Options > Controller > Button icons can set them to Xbox, PlayStation or Generic.
 
@@ -82,7 +82,7 @@ You don't need any of these. They only matter while they are installed and turne
 
 | Addon | What happens |
 | --- | --- |
-| Controller Forever | The "Mirror Controller Forever" theme follows its look (needs its Window Skins part). Its bags and Forvender keep clear of each other. The Select hint shows Create if you made that button Select |
+| Controller Forever | The "Mirror Controller Forever" theme follows its look (needs its Window Skins part). Items you made a favorite there have a star and are never sold. Its bags and Forvender keep clear of each other. The Select hint shows Create if you made that button Select |
 | Forever Profiteer | Its vendor-best list is a category on the Sell tab. Its shopping list and sell list are rows beside the items, when there is something to buy or sell |
 | Baganator | If it opens your bags at vendors, Forvender leaves that to it |
 | Polestar | If it sells junk or repairs for you, Forvender leaves that to it |
