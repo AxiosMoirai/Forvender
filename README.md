@@ -86,7 +86,7 @@ You don't need any of these. They only matter while they are installed and turne
 
 | Addon | What happens |
 | --- | --- |
-| Controller Forever | The "Mirror Controller Forever" theme follows its look (needs its Window Skins part). Items you made a favorite there have a star and are never sold. Its bags and Forvender keep clear of each other. The Select hint shows Create if you made that button Select |
+| Controller Forever | The "Mirror Controller Forever" theme follows its look, box borders and button pictures (needs its Window Skins part). Items you made a favorite there have a star and are never sold. Its bags and Forvender keep clear of each other. The Select hint shows Create if you made that button Select |
 | Forever Profiteer | Its vendor-best list is a category on the Sell tab. Its shopping list and sell list are rows beside the items, when there is something to buy or sell |
 | Baganator | If it opens your bags at vendors, Forvender leaves that to it |
 | Polestar | If it sells junk or repairs for you, Forvender leaves that to it |

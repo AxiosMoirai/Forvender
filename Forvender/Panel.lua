@@ -15,7 +15,7 @@ local frame, lines, shown
 local offset, wait, overflow = 0, 0, 0
 
 local function Build()
-	frame = UI.Panel(ns.window, "panel", "border")
+	frame = UI.Card(ns.window, "panel", "border")
 	frame:SetWidth(Panel.WIDTH)
 
 	frame.iconBack = CreateFrame("Frame", nil, frame)

@@ -9,7 +9,9 @@ ns.Mirror = Mirror
 
 local WINDOW = "vendor" -- its name for the vendor window; follows All Windows unless that one has its own style
 local drawn, rims = {}, {} -- per window of ours: its record, and the frame that carries its border
+local cards = {} -- per box of ours: what its border is made of
 local broken
+local failed = {} -- its borders or its button pictures, once they gave an error: then ours are used
 
 local function Style()
 	local cf = ControllerForever
@@ -124,6 +126,75 @@ function Mirror:Hide(window)
 	end
 end
 
+-- Runs one of its functions. After an error that part of the mirror stays off; the rest goes on.
+local function Try(part, call, ...)
+	if failed[part] then
+		return nil
+	end
+	local ok, result = pcall(call, ...)
+	if ok then
+		return result
+	end
+	failed[part] = true
+	geterrorhandler()(result)
+end
+
+local function DrawCard(panel, lit)
+	if not cards[panel] then
+		cards[panel] = ControllerForever.Menu.look.cardFrame(panel)
+	end
+	cards[panel].paint(lit, true)
+	cards[panel].show(true)
+	return true
+end
+
+-- Its border for the boxes in its own windows: a thin gold line with an ornament in each corner, or what its Window
+-- Look has instead. It repaints them itself. Returns false if it can't; then the box keeps our outline.
+function Mirror:Card(panel, lit)
+	local menu = ControllerForever and ControllerForever.Menu
+	local look = type(menu) == "table" and menu.look
+	if type(look) ~= "table" or type(look.cardFrame) ~= "function" then
+		return false
+	end
+	local drew = Try("borders", DrawCard, panel, lit)
+	if not drew then
+		self:HideCard(panel)
+	end
+	return drew or false
+end
+
+function Mirror:HideCard(panel)
+	if cards[panel] then
+		pcall(cards[panel].show, false)
+	end
+end
+
+-- Our names for the buttons, and its names.
+local BUTTONS = {
+	A = "A", B = "B", X = "X", Y = "Y", LB = "LB", RB = "RB", LT = "LT", RT = "RT", LS = "LSTICK", RS = "RSTICK",
+	MENU = "START", VIEW = "SELECT", UP = "UP", DOWN = "DOWN", LEFT = "LEFT", RIGHT = "RIGHT",
+}
+
+local function FindGlyph(key)
+	local file, wide
+	for ours, theirs in pairs(BUTTONS) do
+		local picture, width = ControllerForever.RuleBar.glyphFile(theirs)
+		if type(picture) ~= "string" then
+			return nil -- one without a picture, or all of them (its "Game's Own"): don't mix two styles
+		elseif ours == key then
+			file, wide = picture, width
+		end
+	end
+	return { file = file, wide = tonumber(wide) or 1 }
+end
+
+-- Its picture for a button: file and wide, how many times as wide as it is tall. nil when it doesn't have them all.
+-- It picks the style, the brand, and Create or the touchpad for Select.
+function Mirror:Glyph(key)
+	local bar = ControllerForever and ControllerForever.RuleBar
+	return BUTTONS[key] and type(bar) == "table" and type(bar.glyphFile) == "function" and Try("buttons", FindGlyph, key) or nil
+end
+
 -- Follow changes made in its menu. One change can call these several times, so draw once, a moment later.
 local waiting
 local function Changed()
@@ -145,6 +216,10 @@ login:SetScript("OnEvent", function()
 	local style = Style()
 	if not style then
 		return
+	end
+	local bar = ControllerForever.RuleBar
+	if type(bar) == "table" and type(bar.refreshFaceStyle) == "function" then
+		hooksecurefunc(bar, "refreshFaceStyle", Changed) -- another style or another controller
 	end
 	if type(style.repaint) == "function" then
 		hooksecurefunc(style, "repaint", Changed)

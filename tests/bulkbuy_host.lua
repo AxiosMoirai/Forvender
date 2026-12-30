@@ -40,6 +40,7 @@ function ns.UI.Panel(parent, bg, border)
 	panel:SetBackdropBorderColor(ns.Theme:Get(border))
 	return panel
 end
+ns.UI.Card = ns.UI.Panel
 
 function ns.UI.Money(copper)
 	return C_CurrencyInfo.GetCoinTextureString(copper)

@@ -79,7 +79,7 @@ local ROWS = {
 		help = "The triggers do the other one." },
 	{ section = "controls", key = "buttons", name = "Button icons", values = { "auto", "xbox", "playstation", "generic" },
 		labels = { "Automatic", "Xbox", "PlayStation", "Generic" },
-		help = "Automatic follows your controller. Generic shows where a button is, without a brand's symbols." },
+		help = "Automatic follows your controller, and uses Controller Forever's pictures while the theme mirrors it. Generic shows where a button is, without a brand's symbols." },
 
 	{ section = "auto", key = "openBags", name = "Open bags with the vendor", values = { true, false }, labels = ON_OFF,
 		handled = "bags", off = false,
@@ -271,7 +271,7 @@ local function ShowSection(i)
 end
 
 local function Build()
-	root = UI.Panel(slot, "bg", "border")
+	root = UI.Card(slot, "bg", "border")
 	root:EnableMouse(true)
 	local title = UI.Text(root, 22, "accent")
 	title:SetPoint("TOPLEFT", 16, -16)
@@ -458,7 +458,7 @@ local question, box
 -- question = { title, text, { key, label, onPick }, ..., close = "Cancel" }. B always closes without doing anything.
 function Confirm:Ask(new)
 	if not box then
-		box = UI.Panel(ns.window.confirmSlot, "bg", "accent")
+		box = UI.Card(ns.window.confirmSlot, "bg", "accent")
 		box:SetPoint("CENTER")
 		box:SetSize(440, 170)
 		box:EnableMouse(true)

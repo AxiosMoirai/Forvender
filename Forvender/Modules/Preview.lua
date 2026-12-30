@@ -82,7 +82,7 @@ end
 
 local function Build()
 	local slot = ns.window.previewSlot
-	local root = UI.Panel(slot, "bg", "border")
+	local root = UI.Card(slot, "bg", "border")
 	root:SetAllPoints(slot)
 	root:EnableMouse(true)
 	model = CreateFrame("DressUpModel", nil, root)
