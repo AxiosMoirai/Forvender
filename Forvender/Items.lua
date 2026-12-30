@@ -58,14 +58,16 @@ function Items.Buy()
 	return list
 end
 
-function Items.Sell()
+-- refunds: also what you can still return for a refund, in a category of its own, even if it has no price.
+function Items.Sell(refunds)
 	local list = {}
 	for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 do
 		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
 			local info = C_Container.GetContainerItemInfo(bag, slot)
-			if info and info.hyperlink and not info.hasNoValue then
+			local refundable = refunds and info and Items.IsRefundable({ bag = bag, slot = slot }) or false
+			if info and info.hyperlink and (refundable or not info.hasNoValue) then
 				local name, _, _, _, _, _, _, _, _, _, unitPrice = GetInfo(info.hyperlink)
-				if unitPrice ~= 0 then -- nil while it loads; GET_ITEM_INFO_RECEIVED brings us back
+				if refundable or unitPrice ~= 0 then -- nil while it loads; GET_ITEM_INFO_RECEIVED brings us back
 					local count = info.stackCount or 1
 					list[#list + 1] = Describe({
 						source = "sell", key = ("sell:%d:%d"):format(bag, slot), bag = bag, slot = slot,
@@ -73,7 +75,11 @@ function Items.Sell()
 						icon = info.iconFileID, quality = info.quality, count = count,
 						price = (unitPrice or 0) * count, numAvailable = -1, maxStack = count,
 						isUsable = true, isPurchasable = true, affordable = true, locked = info.isLocked,
+						refundable = refundable,
 					}, true)
+					if refundable then
+						list[#list].category = "refund"
+					end
 				end
 			end
 		end
@@ -125,6 +131,30 @@ function Items.ExtraCost(index)
 	return table.concat(parts, " ")
 end
 
+-- What this vendor takes besides money, and how much of it you have: { { name, texture, owned } }. The game names only
+-- the currencies; tokens that are items are found in the prices.
+function Items.Currencies()
+	local list, seen = {}, {}
+	local function Add(name, texture, owned)
+		if name and name ~= "" and owned and not seen[name] then
+			seen[name] = true
+			list[#list + 1] = { name = name, texture = texture, owned = owned }
+		end
+	end
+	for _, id in ipairs(C_MerchantFrame.GetMerchantCurrencies() or {}) do
+		local info = C_CurrencyInfo.GetCurrencyInfo(id)
+		if info then
+			Add(info.name, info.iconFileID, info.quantity)
+		end
+	end
+	for index = 1, GetMerchantNumItems() do
+		for _, cost in ipairs(ns.BulkBuy.OtherCosts(index)) do
+			Add(cost.name, cost.texture, cost.owned)
+		end
+	end
+	return list
+end
+
 local function AtVendor()
 	return C_PlayerInteractionManager.IsInteractingWithNpcOfType(Enum.PlayerInteractionType.Merchant)
 end
@@ -147,10 +177,64 @@ function Items.SellItem(item)
 	return true
 end
 
+-- Sells what the mouse holds, which may be a part of a stack. `item` is where it came from.
+function Items.SellHeld(item)
+	local info = C_Container.GetContainerItemInfo(item.bag, item.slot)
+	local place = C_Cursor.GetCursorItem()
+	local bag, slot
+	if place then
+		bag, slot = place:GetBagAndSlot()
+	end
+	if not AtVendor() or not info or info.hyperlink ~= item.link or bag ~= item.bag or slot ~= item.slot or ns.Favorites:Is(info.itemID) then
+		return false
+	end
+	ns:Fire("SALE_SENT", bag, slot)
+	PickupMerchantItem(0) -- the game's way to say: sell what I hold
+	return true
+end
+
 -- Bought with tokens a short while ago and still refundable: selling it would throw the refund away.
 function Items.IsRefundable(item)
 	local info = C_Container.GetContainerItemPurchaseInfo(item.bag, item.slot, false)
-	return info and (info.refundSeconds or 0) > 0 or false
+	return info and (info.refundSeconds or 0) > 0
+		and ((info.money or 0) > 0 or (info.itemCount or 0) > 0 or (info.currencyCount or 0) > 0) or false
+end
+
+-- What a refund gives back, as text, and whether enchants and the like would be lost.
+function Items.RefundText(item)
+	local bag, slot = item.bag, item.slot
+	local info = C_Container.GetContainerItemPurchaseInfo(bag, slot, false)
+	if not info then
+		return nil
+	end
+	local parts = {}
+	if (info.money or 0) > 0 then
+		parts[1] = ns.UI.Money(info.money)
+	end
+	local function Add(icon, count, name)
+		parts[#parts + 1] = ("%d |T%s:14:14|t %s"):format(count or 0, icon or 134400, name or "?")
+	end
+	for i = 1, info.itemCount or 0 do
+		local cost = C_Container.GetContainerItemPurchaseItem(bag, slot, i, false)
+		if cost then
+			Add(cost.iconFileID, cost.itemCount, cost.hyperlink and cost.hyperlink:match("%[(.-)%]"))
+		end
+	end
+	for i = 1, info.currencyCount or 0 do
+		local cost = C_Container.GetContainerItemPurchaseCurrency(bag, slot, i, false)
+		if cost then
+			Add(cost.iconFileID, cost.currencyCount, cost.name)
+		end
+	end
+	return table.concat(parts, ", "), info.hasEnchants
+end
+
+function Items.Refund(item)
+	local info = C_Container.GetContainerItemInfo(item.bag, item.slot)
+	if AtVendor() and info and not info.isLocked and info.hyperlink == item.link and not ns.Favorites:Is(info.itemID)
+		and Items.IsRefundable(item) then
+		C_Container.ContainerRefundItemPurchase(item.bag, item.slot, false)
+	end
 end
 
 function Items.BuyBack(item)

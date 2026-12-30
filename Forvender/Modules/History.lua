@@ -111,9 +111,12 @@ local function Check()
 		local info = C_Container.GetContainerItemInfo(sold.bag, sold.slot)
 		if not info or info.hyperlink ~= sold.link or info.stackCount ~= sold.count then
 			sales[key] = nil
+			-- Dragging can sell a part of a stack.
+			local left = info and info.hyperlink == sold.link and info.stackCount < sold.count and info.stackCount or 0
+			local count = sold.count - left
 			History:Add({
 				type = "sell", name = sold.name, link = sold.link, itemID = sold.itemID, icon = sold.icon,
-				count = sold.count, cost = sold.price,
+				count = count, cost = sold.price / sold.count * count,
 			})
 		elseif now > sold.deadline then
 			sales[key] = nil
@@ -208,12 +211,28 @@ hooksecurefunc("BuybackItem", function(index)
 	end
 end)
 
-hooksecurefunc(C_Container, "UseContainerItem", function(bag, slot)
+local function ExpectSale(bag, slot)
 	local item = Watch() and bags[bag .. ":" .. slot]
-	if item and not InRepairMode() then
+	if item then
 		item.deadline = GetTime() + PATIENCE
 		sales[bag .. ":" .. slot] = item
 		CheckSoon()
+	end
+end
+
+hooksecurefunc(C_Container, "UseContainerItem", function(bag, slot)
+	if not InRepairMode() then
+		ExpectSale(bag, slot)
+	end
+end)
+
+-- With the mouse: sold by dropping it on our window, or bought by dragging it to the bags.
+ns:On("SALE_SENT", ExpectSale)
+ns:On("DRAGGED_TO_BAGS", function(item)
+	if watching and item.itemID then
+		Expect("buy", {
+			itemID = item.itemID, name = item.name, link = item.link, icon = item.icon, before = Owned(item.itemID),
+		}, item.count, item.count, item.price)
 	end
 end)
 

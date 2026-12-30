@@ -88,6 +88,7 @@ local function OtherCosts(index)
 	end
 	return costs
 end
+BulkBuy.OtherCosts = OtherCosts
 
 -- Everything about one vendor item, read fresh. nil when the slot is empty.
 --   batch    items per sale (arrows come 200 at a time); amounts are always whole batches

@@ -34,21 +34,22 @@ local function text(t) for _, f in ipairs(M.regions) do if f.kind == "FontString
 local function shown() return win.previewSlot:IsShown() end
 local function key(t) for _, h in ipairs(ns.Hints.default()) do if h[2] == t then return h[1] end end end
 
-test("gear: left stick, then A; B comes back to the same item", function()
+test("gear: Triangle; B comes back to the same item", function()
 	for _, tab in ipairs({ "buy", "sell" }) do
-		open(tab); to("Gleaming Claymore"); eq(key("Preview, sort"), "LS"); M.Press("LS"); assert(text("Preview on my character")); M.Press("A"); eq(shown(), true); eq(win.optionsSlot:IsShown(), false)
+		open(tab); to("Gleaming Claymore"); eq(key("Preview"), "Y"); M.Press("Y"); eq(shown(), true)
 		eq(table.concat(did, " "), "unit:player sheathed:false try:13"); M.Press("B"); eq(shown(), false); eq(win:IsShown(), true); eq(item(), "Gleaming Claymore"); eq(#M.calls, 0)
 	end
 end)
-test("Buy Back too", function() open("sell"); to("Gleaming Claymore"); M.Press("A"); M.Wait(1); win:SetTab("buyback"); eq(item(), "Gleaming Claymore"); M.Press("LS"); M.Press("A"); eq(shown(), true) end)
-test("not offered for food, and the menu starts at grid or list as before", function() open(); to("Ice Cold Milk"); eq(key("View and sort"), "LS"); M.Press("LS"); eq(text("Preview on my character"), nil); local v = ns.db.view; M.Press("A"); assert(ns.db.view ~= v); ns.db.view = v end)
-test("the D-pad on that row does nothing", function() open(); to("Gleaming Claymore"); M.Press("LS"); M.Press("RIGHT"); M.Press("LEFT"); eq(shown(), false); assert(text("Preview on my character")) end)
+test("Buy Back too", function() open("sell"); to("Gleaming Claymore"); M.Press("A"); M.Wait(1); win:SetTab("buyback"); eq(item(), "Gleaming Claymore"); M.Press("Y"); eq(shown(), true) end)
+test("food has no preview, and nothing repairs by this button", function() open(); to("Ice Cold Milk"); eq(key("Preview"), nil); M.Press("Y"); eq(shown(), false); eq(win.confirmSlot:IsShown(), false); eq(#M.calls, 0) end)
+test("the same button closes it", function() open(); to("Gleaming Claymore"); M.Press("Y"); M.Press("Y"); eq(shown(), false); eq(win:IsShown(), true) end)
+test("Junk tab too", function() open("junk"); to("Gleaming Claymore"); eq(key("Preview"), "Y"); M.Press("Y"); eq(shown(), true); M.Press("B"); eq(item(), "Gleaming Claymore") end)
 test("turn, and only this item", function()
-	open(); to("Gleaming Claymore"); M.Press("LS"); M.Press("A"); M.Press("RIGHT"); assert(M.model.facing > 0); M.Press("LEFT"); M.Press("LEFT"); assert(M.model.facing < 0); did = {}; M.Press("X"); eq(table.concat(did, " "), "unit:player sheathed:false undress try:13"); did = {}; M.Press("X"); eq(table.concat(did, " "), "unit:player sheathed:false try:13"); eq(#M.calls, 0)
+	open(); to("Gleaming Claymore"); M.Press("Y"); M.Press("RIGHT"); assert(M.model.facing > 0); M.Press("LEFT"); M.Press("LEFT"); assert(M.model.facing < 0); did = {}; M.Press("X"); eq(table.concat(did, " "), "unit:player sheathed:false undress try:13"); did = {}; M.Press("X"); eq(table.concat(did, " "), "unit:player sheathed:false try:13"); eq(#M.calls, 0)
 end)
-test("tried on again once the model has loaded; not after closing", function() open(); to("Gleaming Claymore"); M.Press("LS"); M.Press("A"); did = {}; M.model.scripts.OnModelLoaded(M.model); eq(did[1], "try:13"); M.Press("B"); did = {}; M.model.scripts.OnModelLoaded(M.model); eq(#did, 0) end)
-test("says when it can't be shown", function() open(); result = 1; to("Gleaming Claymore"); M.Press("LS"); M.Press("A"); assert(text("can't show this")); M.Press("B"); result = 0; M.Press("LS"); M.Press("A"); eq(text("can't show this"), nil) end)
-test("mounts and pets", function() open(); to("Small Brown Pouch"); M.Press("LS"); M.Press("A"); eq(did[#did], "display:555"); open(); to("Brown Leather Satchel"); M.Press("LS"); M.Press("A"); eq(did[#did], "display:9077") end)
+test("tried on again once the model has loaded; not after closing", function() open(); to("Gleaming Claymore"); M.Press("Y"); did = {}; M.model.scripts.OnModelLoaded(M.model); eq(did[1], "try:13"); M.Press("B"); did = {}; M.model.scripts.OnModelLoaded(M.model); eq(#did, 0) end)
+test("says when it can't be shown", function() open(); result = 1; to("Gleaming Claymore"); M.Press("Y"); assert(text("can't show this")); M.Press("B"); result = 0; M.Press("Y"); eq(text("can't show this"), nil) end)
+test("mounts and pets", function() open(); to("Small Brown Pouch"); M.Press("Y"); eq(did[#did], "display:555"); open(); to("Brown Leather Satchel"); M.Press("Y"); eq(did[#did], "display:9077") end)
 test("Ctrl+click previews, a plain click still buys", function()
 	open(); to("Gleaming Claymore"); local tile; for _, f in ipairs(M.regions) do if f.slot and f.slot.item and f.slot.item.name == "Gleaming Claymore" and f:IsVisible() then tile = f end end
 	modified = "DRESSUP"; tile.scripts.OnClick(tile, "LeftButton"); eq(shown(), true); eq(#M.calls, 0); M.Press("B"); modified = nil; tile.scripts.OnClick(tile, "LeftButton"); eq(shown(), false); eq(win.pickerSlot:IsShown(), true)

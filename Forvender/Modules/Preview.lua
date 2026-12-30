@@ -141,7 +141,7 @@ function Preview:OnButton(key, isRepeat)
 		alone = not alone
 		Load()
 		SetHints()
-	elseif key == "B" or key == "LS" then
+	elseif key == "B" or key == "Y" then
 		self:Close()
 	end
 end

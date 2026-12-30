@@ -56,7 +56,16 @@ LT and RT mean "change tab", LB and RB "change category"; Input and the glyphs t
 ## Preview (Modules/Preview.lua)
 - A DressUpModel of our own in `ns.window.previewSlot`. Don't call DressUpLink or HandleModifiedItemClick for this: they open the game's
   dressing room, which addon code may not do in the gamepad UI.
-- An Options row with `action` does something at once, and only shows while its `when` returns true.
+- Y opens and closes it on every tab with items, so Y must not do anything else there. Only the Repair tab repairs with Y.
+
+## Refunds, currencies, dragging
+- Items.Sell(true) adds refundable items, also ones without a price, with item.refundable and category "refund". Everything that sells
+  in bulk calls Items.Sell() and skips Items.IsRefundable.
+- ns:Sell(item) is the one way to sell a single item: favorites, refund and valuable items are handled there.
+- Modules/Drag.lua: a frame covers the window while the mouse holds an item. The bags buy what is dropped on them at once, and the game
+  asks its questions only for its own window, so items that need a question open the picker instead of being picked up.
+- An Options row can have `get` and `set` instead of `key`, and `when`, which hides it. "Show gear for" uses the game's own filter
+  (SetMerchantFilter). window:ResetGear puts it back; the Vendor Log compares visits only when it shows everything.
 
 ## Favorites (Modules/Favorites.lua)
 - Controller Forever's `ItemFavorites.isOn(itemID)`, asked each time. `ns.Favorites:Is(id)` is true, false, or nil when that addon runs
