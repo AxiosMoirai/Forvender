@@ -42,18 +42,40 @@ test("in the window: after Armor, in both layouts and views, with every sort ord
 	M.Tailor()
 	for _, layout in ipairs({ "full", "simple" }) do for _, view in ipairs({ "grid", "list" }) do for _, sort in ipairs({ "type", "name", "vendor", "price" }) do
 		win:Hide(); ns.db.layout, ns.db.view, ns.db.sort = layout, view, sort; M.Talk(); M.Tick(.3); eq(ns:GetFocusedItem().category, "armor")
-		M.Press("RB"); if sort == "type" then assert(text("Head")); assert(text("ARMOR")) end
+		assert(not text("All")); if sort == "type" then assert(text("Head")); assert(text("ARMOR")) end
 		M.Press("RB"); assert(text("THICK CLOTH")); eq(ns:GetFocusedItem().name, "Thick Cloth Vest"); local seen = {}; for _ = 1, 20 do seen[#seen + 1] = ns:GetFocusedItem().name; M.Press("RIGHT") end
 		eq(seen[2], "Thick Cloth Bracers"); eq(seen[7], "Heavy Weave Vest"); eq(seen[18], "Woven Boots"); eq(seen[19], "Woven Boots"); M.Press("A"); eq(win.pickerSlot:IsShown(), true); M.Press("B"); M.Press("RB"); eq(ns:GetFocusedItem().category, "armor"); assert(not text("THICK CLOTH"))
 	end end end
 end)
 test("the small grid puts three and three side by side", function()
-	win:Hide(); ns.db.layout, ns.db.view, ns.db.sort = "simple", "grid", "type"; M.Talk(); M.Press("RB"); local a, b = text("Wrists"), text("Hands"); eq(select(2, a:Rect()), select(2, b:Rect()))
+	win:Hide(); ns.db.layout, ns.db.view, ns.db.sort = "simple", "grid", "type"; M.Talk(); local a, b = text("Wrists"), text("Hands"); eq(select(2, a:Rect()), select(2, b:Rect()))
 end)
 test("a filter hides pieces, not the set; it goes when nothing is left", function()
-	win:Hide(); ns.db.layout, ns.db.view, ns.db.sort = "full", "grid", "type"; M.Talk(); assert(text("Sets")); M.money = 100; M.Fire("PLAYER_MONEY"); M.Tick(.3); M.Press("RB"); M.Press("RB"); ns.db.rarity = 0; win:Refresh(); assert(text("WOVEN")); ns.db.rarity = 3; win:Refresh(); assert(not text("Sets")); ns.db.rarity = 0
+	win:Hide(); ns.db.layout, ns.db.view, ns.db.sort = "full", "grid", "type"; M.Talk(); assert(text("Sets")); M.money = 100; M.Fire("PLAYER_MONEY"); M.Tick(.3); M.Press("RB"); ns.db.rarity = 0; win:Refresh(); assert(text("WOVEN")); ns.db.rarity = 3; win:Refresh(); assert(not text("Sets")); ns.db.rarity = 0
 end)
 test("your bags too, and no Sets where there are none", function()
 	M.money = 1e6; win:Hide(); M.Talk(); win:SetTab("sell"); assert(not text("Sets")); for i, id in ipairs({ 101, 102, 103 }) do M.bags[1][i] = { id = id, n = 1 } end; M.Fire("BAG_UPDATE_DELAYED"); M.Tick(.3); assert(text("Sets")); win:SetTab("buyback"); assert(not text("Sets"))
 end)
+-- The categories in the column, from top to bottom, with * for the open one.
+local function column() ns.db.layout = "full"; win:Refresh(); local out = {}; for _, r in ipairs(M.regions) do if r.glow and r.count and r.icon and r:IsVisible() and r.name.text ~= "Options" and r.name.text ~= "WoW window" then local _, y = r:Rect(); out[#out + 1] = { y, r.name.text .. (r.glow:IsShown() and "*" or "") } end end; table.sort(out, function(a, b) return a[1] > b[1] end); for i, o in ipairs(out) do out[i] = o[2] end return table.concat(out, " ") end
+local potion = { id = 5, price = 25 }
+local function stock(...) M.stock = { ... }; M.Fire("MERCHANT_UPDATE"); M.Tick(.3) end
+local belt, vest = { id = 14, price = 10 }, { id = 15, price = 20 }
+test("one kind of thing: no All, that category is open; several: All as before", function()
+	win:Hide(); ns.db.sort = "type"; M.stock = { belt, vest }; M.Talk(); eq(column(), "Armor*"); M.Press("RB"); eq(column(), "Armor*"); assert(ns:GetFocusedItem())
+	win:Hide(); M.stock = { belt, vest, potion }; M.Talk(); eq(column(), "All* Use Armor"); win:Hide(); M.stock = {}; M.Talk(); eq(column(), "All*"); assert(text("has nothing to sell"))
+end)
+test("the stock changes while the window is open", function()
+	win:Hide(); M.stock = { belt, potion }; M.Talk(); eq(column(), "All* Use Armor"); stock(belt); eq(column(), "Armor*"); stock(belt, potion); eq(column(), "All* Use Armor")
+	M.Press("RB"); eq(column(), "All Use* Armor"); stock(belt); eq(column(), "Armor*"); eq(ns:GetFocusedItem().itemID, 14); stock(belt, potion); eq(column(), "All* Use Armor"); M.Press("RB"); M.Press("RB"); stock(belt); eq(column(), "Armor*"); stock(belt, potion); eq(column(), "All Use Armor*", "picked by hand")
+	win:Hide(); M.Talk(); eq(column(), "All* Use Armor", "nothing is left from the last vendor")
+end)
+test("in the column itself when its row goes away", function()
+	M.Press("LEFT"); eq(ns:GetFocusedItem(), nil); stock(belt); eq(column(), "Armor*"); M.Press("DOWN"); M.Press("UP"); M.Press("RIGHT"); eq(ns:GetFocusedItem().itemID, 14); stock(belt, potion)
+end)
+test("the Sell tab: one kind, and what can still be returned stays beside it", function()
+	local was = M.bags; M.bags = { [0] = { size = 16, { id = 14, n = 1 }, { id = 15, n = 1 }, { id = 5, n = 1 } }, [1] = { size = 4 } }; win:SetTab("sell"); eq(column(), "All* Use Armor"); M.bags[0][3] = nil; M.Fire("BAG_UPDATE_DELAYED"); M.Tick(.3); eq(column(), "Armor*")
+	local keep = ns.Items.IsRefundable; ns.Items.IsRefundable = function(i) return i.bag == 0 and i.slot == 1 end; eq(column(), "Refundable Armor*"); M.bags[0][2] = nil; eq(column(), "Refundable*"); ns.Items.IsRefundable = keep; M.bags[0][1] = nil; eq(column(), "All*"); assert(text("nothing this vendor would buy")); M.bags = was
+end)
+test("Buy Back is one list", function() M.buyback = { { id = 14, n = 1 } }; win:SetTab("buyback"); eq(column(), "Sold just now*"); eq(ns:GetFocusedItem().itemID, 14); M.buyback = {} end)
 print(("%d passed, %d failed"):format(passed, failed)); os.exit(failed == 0 and 0 or 1)
