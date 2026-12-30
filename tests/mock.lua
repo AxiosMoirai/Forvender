@@ -316,8 +316,10 @@ local PADS = { A = "PAD1", B = "PAD2", X = "PAD3", Y = "PAD4", LB = "PADLSHOULDE
 function M.Press(key, hold)
 	key = M.ns.UI.SwapShoulders(key) -- tests name buttons by what they do: RT is the next tab
 	local took = false
-	for _, f in ipairs(M.regions) do local s = f.scripts.OnGamePadButtonDown
-		if s and f:IsVisible() then s(f, PADS[key] or key); took = not f.propagate; if hold then for _ = 1, hold do M.Tick(0.1) end end; f.scripts.OnGamePadButtonUp(f, PADS[key] or key) end end
+	local there = {} -- a frame that this press brings up doesn't get it too
+	for _, f in ipairs(M.regions) do if f.scripts.OnGamePadButtonDown and f:IsVisible() then there[#there + 1] = f end end
+	for _, f in ipairs(there) do local s = f.scripts.OnGamePadButtonDown
+		if not took and f:IsVisible() then s(f, PADS[key] or key); took = not f.propagate; if hold then for _ = 1, hold do M.Tick(0.1) end end; if f.scripts.OnGamePadButtonUp then f.scripts.OnGamePadButtonUp(f, PADS[key] or key) end end end
 	if key == "VIEW" and not took and M.bind then M.bind.press() end
 	M.Tick(0.02)
 	return took

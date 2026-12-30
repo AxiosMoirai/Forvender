@@ -1,4 +1,5 @@
--- lua5.1 tests/extras.lua   (from the project folder): other currencies, refunds, the gear filter and dragging.
+-- lua5.1 tests/extras.lua   (from the project folder): other currencies, refunds, the gear filter, dragging, and Controller
+-- Forever's bags in both layouts.
 package.path = "tests/?.lua;" .. package.path
 local M = require("mock"); M.World(); require("tabsmock")(M)
 Enum.ItemTryOnReason = { Success = 0 }
@@ -91,4 +92,34 @@ test("drop to sell: no price, right click, worn things and other cursors", funct
 	hold(1, 2); local c = catcher(); c.scripts.OnClick(c, "RightButton"); eq(M.held, nil); eq(calls(), ""); hold(nil, nil); eq(catcher(), nil); M.Hold({ "spell" }); eq(catcher(), nil)
 end)
 test("drop on top of the picker closes it first", function() open(); M.Press("A"); eq(win.pickerSlot:IsShown(), true); hold(0, 4); drop(); eq(win.pickerSlot:IsShown(), false); assert(text("valuable")) end)
+-- Controller Forever's bags, in short: Select acts only while their hints show it, and the simple layout leaves it out.
+local f = CreateFrame("Frame", "CFBags", UIParent); f:SetSize(500, 700); f:SetPoint("RIGHT", UIParent, "RIGHT", -10, 0); f.shown = false
+local cf = { frame = f, spec = {}, id = "bags" }
+local function theirs(simple) f:Hide(); cf.open, cf.away, cf.moves, cf.busy, cf.ah = false, nil, 0, nil, nil; ControllerForever = nil; open(); cf.open = true; f:Show()
+	ControllerForever = { Kit = { live = { bags = cf }, get = function() return 1 end, isOn = function() return true end, place = noop, legendHas = function(i, k) return not simple and ControllerForever.Inv.selectVisit(i) ~= nil end },
+		Inv = { WHERE = {}, visit = function(i) if i.stuck then return false end; i.away = "visit"; i.moves = i.moves + 1 end, comeBack = function() cf.away = nil end, selectVisit = function(i) if i.away or i.busy then return nil end return i.ah or "vendor" end } }
+	M.Tick(.02); M.Tick(.3) end
+local function select() -- a press goes to frames first, then to their key bindings
+	local took = M.Press("VIEW"); if not took and not cf.away and ControllerForever.Kit.legendHas(cf, "SELECT") then ControllerForever.Inv.visit(cf) end; M.Tick(.02); return took end
+for _, simple in ipairs({ false, true }) do
+	local mode = simple and " (simple)" or " (full)"
+	test("Select goes there and back five times" .. mode, function()
+		theirs(simple); eq(cf.away, "visit"); eq(cf.moves, 1)
+		for n = 1, 5 do eq(select(), true); eq(cf.away, nil); eq(M.Press("RIGHT"), false, "the bags have the controller"); eq(select(), simple); eq(cf.away, "visit"); eq(cf.moves, n + 1, "one step per press"); eq(M.Press("RIGHT"), true, "ours again") end
+	end)
+	test("Select stays theirs while they are busy" .. mode, function() theirs(simple); select(); cf.busy = true; eq(M.Press("VIEW"), false); eq(cf.away, nil); eq(M.Press("RIGHT"), false); cf.busy = nil; cf.ah = "ah"; eq(M.Press("VIEW"), false); cf.ah = nil; select(); eq(cf.away, "visit") end)
+	local function basket() for _, r in ipairs(M.regions) do if r.scripts.OnReceiveDrag and r.parent == UIParent and r:IsVisible() then return r end end end
+	test("drag onto their bags buys once, wherever it lands" .. mode, function()
+		theirs(simple); eq(basket(), nil); drag("Ice Cold Milk"); local b = basket(); local x, y, w, h = b:Rect(); local X, Y, W, H = f:Rect(); eq(x, X); eq(y, Y); eq(w, W); eq(h, H); assert(text("to buy it for"))
+		b.scripts.OnReceiveDrag(b); eq(M.held, nil); eq(basket(), nil); M.Wait(2); eq(calls(), "buy:2:5"); eq(#ForvenderLog.entries, 1)
+	end)
+	test("drag onto their bags: put back, sold out, closed, selling" .. mode, function()
+		theirs(simple); drag("Ice Cold Milk"); local b = basket(); b.scripts.OnClick(b, "RightButton"); eq(M.held, nil); eq(calls(), ""); eq(basket(), nil)
+		drag("Ice Cold Milk"); drop(); eq(calls(), ""); eq(basket(), nil)
+		drag("Ice Cold Milk"); local id = GetMerchantItemID; GetMerchantItemID = function() return 99 end; b.scripts.OnReceiveDrag(b); GetMerchantItemID = id; M.Wait(2); eq(calls(), "")
+		drag("Ice Cold Milk"); f:Hide(); M.Tick(.02); eq(basket(), nil); f:Show(); M.held = nil; M.Fire("CURSOR_CHANGED"); hold(1, 2); eq(basket(), nil); drop(); eq(calls(), "drop:4")
+	end)
+end
+test("Select: bags that don't let go keep the controller", function() theirs(true); select(); cf.stuck = true; select(); eq(M.Press("RIGHT"), false); cf.stuck = nil end)
+win:Hide(); f:Hide(); ControllerForever = nil
 print(("%d passed, %d failed"):format(passed, failed)); os.exit(failed == 0 and 0 or 1)

@@ -125,6 +125,9 @@ It returns quality == 0 now; the junk module may replace it. item has itemID, li
 ## Bags: the game opens the bags with its own vendor window (see Main.lua) and Bags.lua moves ours clear of them.
 Never open or close bags, show game panels or change focus from our code in the gamepad UI: the game blocks it.
 ## Input: PADBACK (View, Select) belongs to the game and only moves between vendor and bags; never use it for a feature.
+- Controller Forever's bags act on Select only while their hint bar shows it, and their simple layout leaves it out. Bags.lua takes the
+  press just then (MissesSelect); otherwise theirs goes over by itself. Their tiles ignore a "merchant" cursor, so Drag.lua lays its own
+  frame over their window. Nothing of theirs is changed.
 ns.Input:IsGamepadUI() is the game's setting, ns.Input:UsesPad() says which hints to show; INPUT_CHANGED fires when it changes.
 ## List view: ns.db.view is "grid" or "list". Set at the top of the LS menu (Options, "View and sort"). RS only shows or hides the comparison.
 
