@@ -1,0 +1,313 @@
+-- Building blocks (text, panels, money) and the button hints along the bottom.
+local ADDON, ns = ...
+
+local UI = {}
+ns.UI = UI
+
+function UI.Text(parent, size, color)
+	local text = parent:CreateFontString(nil, "OVERLAY")
+	text:SetFont(STANDARD_TEXT_FONT, size, "")
+	text:SetShadowOffset(1, -1)
+	text:SetShadowColor(0, 0, 0, 0.8)
+	text.color = color or "text"
+	ns.Theme:Paint(text, function(region) region:SetTextColor(ns.Theme:Get(region.color)) end)
+	function text:SetThemeColor(name)
+		self.color = name
+		self:SetTextColor(ns.Theme:Get(name))
+	end
+	return text
+end
+
+-- The boxes inside the window have the theme's corners: a little rounded, unless a mirrored look is square or cut.
+local ART = "Interface\\AddOns\\Forvender\\Art\\"
+local RADIUS = { 5, 5, 7 } -- by thickness
+
+local function Shape()
+	return ns.Theme:Current().corner
+end
+
+-- These pieces are pictures. SetColorTexture tints them, so callers can treat them like plain colour.
+local function Tint(region, r, g, b, a)
+	region:SetVertexColor(r, g, b, a or 1)
+end
+
+local CORNERS = { -- point, then which way the top left picture is turned
+	{ "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 }, { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 },
+}
+
+-- Four thin edges and four corners. thickness (1, 2 or 3) is in UI units; pixel snapping is off so edges keep
+-- the same width. Returns all the pieces: to recolour an outline, call SetColorTexture on each one.
+function UI.Outline(frame, thickness, color, layer)
+	local pieces = {}
+	local radius = RADIUS[thickness]
+	for i = 1, 4 do
+		local edge = frame:CreateTexture(nil, layer or "BORDER")
+		edge:SetSnapToPixelGrid(false)
+		edge:SetTexelSnappingBias(0)
+		ns.Theme:Paint(edge, function(region) region:SetColorTexture(ns.Theme:Get(color)) end)
+		pieces[i] = edge
+	end
+	pieces[1]:SetPoint("TOPLEFT", radius, 0); pieces[1]:SetPoint("TOPRIGHT", -radius, 0); pieces[1]:SetHeight(thickness)
+	pieces[2]:SetPoint("BOTTOMLEFT", radius, 0); pieces[2]:SetPoint("BOTTOMRIGHT", -radius, 0); pieces[2]:SetHeight(thickness)
+	pieces[3]:SetPoint("TOPLEFT", 0, -radius); pieces[3]:SetPoint("BOTTOMLEFT", 0, radius); pieces[3]:SetWidth(thickness)
+	pieces[4]:SetPoint("TOPRIGHT", 0, -radius); pieces[4]:SetPoint("BOTTOMRIGHT", 0, radius); pieces[4]:SetWidth(thickness)
+	for i, turn in ipairs(CORNERS) do
+		local corner = frame:CreateTexture(nil, layer or "BORDER")
+		corner:SetSnapToPixelGrid(false)
+		corner:SetTexelSnappingBias(0)
+		corner:SetPoint(turn[1])
+		corner:SetSize(radius, radius)
+		corner.SetColorTexture = Tint
+		ns.Theme:Paint(corner, function(region)
+			region:SetTexture(ART .. "corner_" .. Shape() .. "_" .. thickness)
+			region:SetTexCoord(turn[2], turn[3], turn[4], turn[5])
+			region:SetColorTexture(ns.Theme:Get(color))
+		end)
+		pieces[4 + i] = corner
+	end
+	return pieces
+end
+
+function UI.Fill(frame, color)
+	local fill = frame:CreateTexture(nil, "BACKGROUND")
+	fill:SetAllPoints()
+	fill.SetColorTexture = Tint
+	ns.Theme:Paint(fill, function(region)
+		region:SetTexture(ART .. "fill_" .. Shape())
+		region:SetTextureSliceMargins(8, 8, 8, 8)
+		region:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+		region:SetColorTexture(ns.Theme:Get(color))
+	end)
+	return fill
+end
+
+function UI.Panel(parent, bg, border, frameType)
+	local panel = CreateFrame(frameType or "Frame", nil, parent)
+	panel.fill = UI.Fill(panel, bg or "panel")
+	panel.edges = UI.Outline(panel, 1, border or "border")
+	return panel
+end
+
+function UI.Money(copper)
+	return C_CurrencyInfo.GetCoinTextureString(copper or 0)
+end
+
+-- For tiles: the two largest coins, as coloured letters. 12050 -> "1g 20s"
+function UI.ShortMoney(copper)
+	local gold, silver, rest = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+	local parts = {}
+	if gold > 0 then parts[#parts + 1] = ("%d|cffffd700g|r"):format(gold) end
+	if silver > 0 then parts[#parts + 1] = ("%d|cffc7c7cfs|r"):format(silver) end
+	if rest > 0 and #parts < 2 and gold < 1 then parts[#parts + 1] = ("%d|cffeda55fc|r"):format(rest) end
+	return table.concat(parts, " ")
+end
+
+---------------------------------------------------------------------------------------------------------------
+-- Button hints
+---------------------------------------------------------------------------------------------------------------
+
+local Hints = {}
+ns.Hints = Hints
+
+local PAD = {
+	A = "PAD1", B = "PAD2", X = "PAD3", Y = "PAD4", LB = "PADLSHOULDER", RB = "PADRSHOULDER",
+	LT = "PADLTRIGGER", RT = "PADRTRIGGER", RS = "PADRSTICK", LS = "PADLSTICK", MENU = "PADFORWARD", VIEW = "PADBACK",
+	UP = "PADDUP", DOWN = "PADDDOWN", LEFT = "PADDLEFT", RIGHT = "PADDRIGHT",
+}
+local LETTERS = { UP = "^", DOWN = "v", LEFT = "<", RIGHT = ">", MENU = "M", VIEW = "V" }
+local SWAP = { LB = "LT", RB = "RT", LT = "LB", RT = "RB" }
+local glyphs = {}
+
+-- In our code LT and RT always mean "change tab", and LB and RB "change category". By default the player has
+-- them the other way round on the controller. This turns one into the other, in both directions.
+function UI.SwapShoulders(key)
+	return ns.db.bumpers == "tabs" and SWAP[key] or key
+end
+
+-- On a PlayStation controller the game's Select is the left side of the touchpad. Controller Forever can make the
+-- Create button Select too, and then that is the button players know.
+local function CreateIsSelect()
+	local ok, on = pcall(function() return ControllerForever.ModButtons.createOn end)
+	return ok and on == true
+end
+
+-- Shows the button the way the game draws it for the controller in use, or a plain letter if it can't.
+local function SetGlyph(glyph, key)
+	glyph:SetAlpha(ns.Input:UsesPad() and 1 or 0)
+	key = UI.SwapShoulders(key)
+	local ok, atlas = pcall(function()
+		return InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(PAD[key])
+	end)
+	if key == "VIEW" and ok and atlas == "gamepad-ps-touchpad-normal" and CreateIsSelect() then
+		atlas = "Gamepad_Shp_Share_64"
+	end
+	local known = ok and atlas and C_Texture.GetAtlasInfo(atlas)
+	glyph.icon:SetShown(known and true or false)
+	glyph.letter:SetShown(not known)
+	if known then
+		glyph.icon:SetAtlas(atlas)
+	else
+		glyph.letter:SetText(LETTERS[key] or key)
+	end
+end
+
+function UI.Glyph(parent, size, key)
+	local glyph = CreateFrame("Frame", nil, parent)
+	glyph:SetSize(size, size)
+	glyph.icon = glyph:CreateTexture(nil, "ARTWORK")
+	glyph.icon:SetAllPoints()
+	glyph.letter = UI.Text(glyph, size * 0.6, "accent")
+	glyph.letter:SetPoint("CENTER")
+	function glyph:SetKey(newKey)
+		self.key = newKey
+		SetGlyph(self, newKey)
+	end
+	glyphs[#glyphs + 1] = glyph
+	if key then
+		glyph:SetKey(key)
+	end
+	return glyph
+end
+
+local function RefreshGlyphs()
+	for _, glyph in ipairs(glyphs) do
+		if glyph.key then
+			glyph:SetKey(glyph.key)
+		end
+	end
+end
+ns:On("THEME_CHANGED", RefreshGlyphs) -- after the settings have loaded and after every change in Options
+
+local pool, current = {}, nil
+local GAP, GLYPH = 18, 24
+
+-- Without a controller. `click` on a hint is the mouse button that does it on an item; every other hint is a
+-- button to click, with a key in front if there is one. Moving around needs no hint.
+local MOUSE = { LEFT = { "newplayertutorial-icon-mouse-leftbutton", "Click" }, RIGHT = { "newplayertutorial-icon-mouse-rightbutton", "Right" } }
+local MOVES = { LB = true, RB = true, LT = true, RT = true, UP = true, DOWN = true, LEFT = true, RIGHT = true, VIEW = true }
+
+local function ForMouse(list)
+	local shown = {}
+	for _, hint in ipairs(list) do
+		if not MOVES[hint[1]] or hint.shift then
+			shown[#shown + 1] = hint
+		end
+	end
+	return shown
+end
+
+-- Puts the picture or the word for the mouse in front of a hint. Returns the room it takes.
+local function DrawMouse(button, hint)
+	local mouse = MOUSE[hint.click]
+	local known = mouse and C_Texture.GetAtlasInfo(mouse[1])
+	button.mouse:SetShown(known and true or false)
+	if known then
+		button.mouse:SetAtlas(mouse[1])
+	end
+	button.word:SetText(known and "" or mouse and mouse[2] or hint.shift and "Shift" or hint[2] == "Close" and "Esc" or "")
+	return known and GLYPH + 6 or button.word:GetText() ~= "" and button.word:GetStringWidth() + 6 or 0
+end
+
+local function HintButton(i)
+	local button = pool[i]
+	if not button then
+		button = CreateFrame("Button", nil, Hints.bar)
+		button:SetHeight(30)
+		button.glyph = UI.Glyph(button, GLYPH)
+		button.glyph:SetPoint("LEFT")
+		button.mouse = button:CreateTexture(nil, "ARTWORK")
+		button.mouse:SetSize(GLYPH, GLYPH)
+		button.mouse:SetPoint("LEFT")
+		button.word = UI.Text(button, 15, "accent")
+		button.word:SetPoint("LEFT")
+		button.label = UI.Text(button, 15, "text")
+		button:SetScript("OnClick", function(self) ns.Input:Dispatch(self.glyph.key) end)
+		pool[i] = button
+	end
+	return button
+end
+
+local function Draw()
+	if not Hints.bar then
+		return
+	end
+	local list = current or (Hints.default and Hints.default()) or {}
+	local pad = ns.Input:UsesPad()
+	if not pad then
+		list = ForMouse(list)
+	end
+	local total, gaps = 0, 0
+	for i, hint in ipairs(list) do
+		local button = HintButton(i)
+		button.glyph:SetKey(hint[1])
+		button.label:SetText(hint[2])
+		-- Two buttons that share a label stand close together: { "LB", "" }, { "RB", "Category" }
+		local front = GLYPH + 6
+		if pad then
+			button.mouse:Hide()
+			button.word:SetText("")
+		else
+			front = DrawMouse(button, hint)
+		end
+		button.label:ClearAllPoints()
+		button.label:SetPoint("LEFT", front, 0)
+		button.shift = hint.shift
+		local width = hint[2] == "" and GLYPH or front + button.label:GetStringWidth()
+		button.space = hint[2] == "" and 4 or GAP
+		button:SetWidth(width)
+		total = total + width
+		gaps = gaps + (i < #list and hint[2] ~= "" and 1 or 0)
+	end
+	-- Many hints in the narrow window: move them closer together.
+	local gap = math.max(5, math.min(GAP, (Hints.bar:GetWidth() - total - 8) / math.max(gaps, 1)))
+	for i = 1, #list do
+		local button = pool[i]
+		button.space = button.space == GAP and gap or button.space
+		total = total + (i < #list and button.space or 0)
+	end
+	local x = -total / 2
+	for i, button in ipairs(pool) do
+		button:SetShown(i <= #list)
+		if i <= #list then
+			button:ClearAllPoints()
+			button:SetPoint("LEFT", Hints.bar, "CENTER", x, 0)
+			x = x + button:GetWidth() + button.space
+		end
+	end
+end
+
+ns:On("INPUT_CHANGED", function()
+	RefreshGlyphs()
+	Draw()
+end)
+
+function Hints:Set(list)
+	current = list
+	Draw()
+end
+
+-- Back to the window's own hints.
+function Hints:Reset()
+	current = nil
+	if Hints.bar:IsVisible() then
+		Draw()
+	end
+end
+
+-- Moves the hints to another window's bar.
+function Hints:Use(bar)
+	if bar ~= Hints.bar then
+		Hints.bar = bar
+		for _, button in ipairs(pool) do
+			button:SetParent(bar)
+			button:Hide()
+		end
+	end
+end
+
+-- The window's own hints depend on what is focused; redraw them unless a module has set its own.
+function Hints:Refresh()
+	if not current then
+		Draw()
+	end
+end

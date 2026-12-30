@@ -1,0 +1,82 @@
+# Forvender
+
+A vendor window for World of Warcraft: Forever, made for a controller. It feels like a console menu: item tiles instead of
+a long scrolling list, details beside the item, and big purchases that go through as full stacks. A mouse and keyboard work
+just as well.
+
+![The Buy tab with item tiles and the item panel](docs/images/grid.png)
+
+*The pictures here are drawn by the preview tool, with stand-ins for the game's item and button icons.*
+
+## What it does
+
+- **Tiles or a list.** Items sit in pages, sorted into categories such as Weapons and Armor. The list shows names, kinds
+  and item levels.
+- **Item panel.** Details of the item you are on, and how it compares with what you wear. The tooltip of your worn item can
+  show beside the window.
+- **Bulk buying.** Pick any amount. It is bought in stacks as large as the vendor allows, and never more than you can pay
+  for or carry.
+- **More tabs.** Sell, Buy Back, Repair, Junk, History (what you bought, sold and repaired) and Vendor Log (the vendors you
+  have visited, with their stock and prices).
+- **Sorting and filters.** By type, name, item level, price or rarity, and only what you can use or afford.
+- **Themes.** Several of its own, your class colour, one in the game's own style, and one that follows the look you set in
+  Controller Forever if you use that.
+- **Automation, if you want it.** Open your bags, sell junk, repair. Where another addon already does the job, Forvender
+  leaves it alone and tells you which addon it is.
+
+![The list](docs/images/list.png)
+
+## Install
+
+Copy the `Forvender` folder into `World of Warcraft\_forever_\Interface\AddOns` and restart the game.
+
+If you use KelaVendor, turn one of the two off: both replace the vendor window. Forvender waits while KelaVendor is on.
+
+## Controls
+
+| Button | Does |
+| --- | --- |
+| D-pad | Move between items. Left from the first column goes to the categories, Repair and Options |
+| A (Cross) | Buy, with a quantity picker; sell; buy back |
+| X (Square) | Buy one, or sell all junk on the Sell tab |
+| Y (Triangle) | Repair |
+| B (Circle) | Back, close |
+| Bumpers | Previous or next tab |
+| Triggers | Previous or next category. Options can swap these with the bumpers |
+| Left stick, pressed | Grid or list, sorting and filters |
+| Right stick, pressed | Show or hide what you wear, when you are on gear |
+| Menu (Options) | Options |
+| View (Select) | Move between the vendor and your bags |
+
+With the mouse: click to buy, right-click to buy one, turn the wheel for the next page, drag the top to move the window.
+Holding Shift shows what you wear.
+
+It works in both of the game's interfaces (Options > Gamepad > Enable Gamepad UI), and follows when you change that while
+playing.
+
+## Options
+
+![Options](docs/images/options.png)
+
+Open them at a vendor, or anywhere with the coin button at the minimap, the game's list of addons there, `/forvender`, or
+`/fv` if no other addon uses that. They close when a fight starts, because you need the controller then.
+
+- `/forvender off` gives the game's own vendor window back, `/forvender on` brings Forvender back.
+- `/forvender reset` puts the window back in the middle, at its normal size.
+
+In the gamepad interface, turning "Open bags with the vendor" back on takes a `/reload`.
+
+## For developers
+
+[docs/DEVELOPING.md](docs/DEVELOPING.md) describes how the parts fit together. The tests run outside the game, from this
+folder:
+
+```sh
+sh tests/all.sh
+```
+
+They need Lua 5.1, and Python 3 with `lupa` for one of them. `tools/preview.py` draws the window as a web page, and
+`tools/make_art.py` draws every picture in `Forvender/Art`; both also need `numpy` and `Pillow`.
+
+Forvender is a fan project. It is not made or endorsed by Blizzard Entertainment or by the authors of Controller Forever or
+KelaVendor, and contains no code or art from them.

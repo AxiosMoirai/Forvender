@@ -1,0 +1,47 @@
+# Changelog
+
+All dates are 2026.
+
+## 0.4.0 (December 30)
+
+- Options open without a vendor: from a new button at the minimap, the game's list of addons there, `/forvender` or `/fv`.
+- The minimap button can be dragged along the edge, and switched off in Options.
+- Fixed: Controller Forever's bags could open too small at a vendor with the "Mirror Controller Forever" theme.
+
+## 0.3.3 (December 30)
+
+- The right stick always shows or hides what you wear. Grid or list moved to the top of the left stick's menu.
+- Button hints list the left side of the controller before the right.
+
+## 0.3.2 (December 30)
+
+- Fixed: the tooltip of your worn item went off the screen, or to the wrong side, while the bags were open. It now sits
+  between the two windows.
+- Fixed: Controller Forever's bags opened too small at a vendor.
+
+## 0.3.1 (December 30)
+
+- Works with both of the game's interfaces, also when you change the setting while playing. Mouse and keyboard hints in the
+  standard one.
+- Select (View) moves between the vendor and the bags. Comparing moved to the right stick.
+- Fixed: "Interface action failed because of an AddOn" when a vendor opened together with the bags.
+
+## 0.3.0 (December 30)
+
+- Sorting and filters, and separate categories for Weapons and Armor.
+- Bumpers change tabs and triggers change category, with an option to swap them.
+- Sections in Options, and a button that opens them from every tab.
+- "Compare automatically" shows what you wear beside the window.
+- Automation stays off, with a note, where another addon already does the same job.
+- Plain Dark is the first theme. The Service and Atlas tabs are now called Repair and Vendor Log.
+
+## 0.2.0 (December 30)
+
+- Item panel inside the window, and a list view with names and item levels.
+- Service, Junk, History and Atlas tabs.
+- Themes with subtle backgrounds and rounder corners, and one that follows Controller Forever.
+- Bags can open together with the vendor.
+
+## 0.1.0 (December 30)
+
+- First version: a vendor window for a controller with item tiles, categories, docked tooltips and bulk buying.

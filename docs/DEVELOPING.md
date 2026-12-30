@@ -1,0 +1,103 @@
+# How Forvender fits together
+
+For anyone changing the code. `Forvender/Forvender.toc` gives the load order. Everything shares one table, `ns`.
+
+- Core, Main: settings, events, taking the place of the game's vendor window, minimap button, chat commands
+- Window, Layout, Items, Panel: the vendor window, its tiles and list, the items in it, the item panel
+- UI, Theme, Themes, Skin, Mirror: building blocks, colours, frames and backgrounds
+- Input, Bags: who has the controller, and keeping clear of the bags
+- Options: the options and yes/no questions
+- Modules: docked tooltips, bulk buying, and the Repair, Junk, History and Vendor Log tabs (keys service, junk, history,
+  atlas). VendorTooltipDock.lua uses nothing from the rest
+
+## Client facts (checked in Blizzard's Forever UI source, github.com/Gethe/wow-ui-source, branches forever and forever_ptr)
+- Interface 16001 (live 1.60.1) and 16002 (1.60.2 test). Mainline-style API. MerchantFrame is Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua.
+- C_MerchantFrame.GetItemInfo(i) returns a table (price, stackCount, numAvailable, hasExtendedCost, ...). `price` is per vendor batch of `stackCount`.
+- BuyMerchantItem(i, quantity): quantity is a count of ITEMS. GetMerchantItemMaxStack(i) is the cap per call.
+- Frames with OnGamePadButtonDown get input before override bindings. Do not make a second gamepad listener; use ns.Input.
+
+## Shared namespace
+`local ADDON, ns = ...` (also global `Forvender`). Window frame: `ns.window` = global `ForvenderFrame`
+(exists once files have loaded, shown only at a vendor). Blizzard's MerchantFrame is open but invisible and tiny under ours: never anchor to it, write to it or call its Lua.
+
+## Events: ns:On(event, function(...) end)
+- WINDOW_SHOWN, WINDOW_HIDDEN
+- FOCUS_CHANGED(item or nil)   D-pad or mouse moved to another tile, or that tile's data changed
+- THEME_CHANGED                 colours changed
+- LAYOUT_CHANGED                window moved or rescaled
+
+## item (also ns:GetFocusedItem())
+source "buy" | "sell" | "buyback"; index (merchant or buyback index); bag, slot (sell only);
+itemID, link, name, icon, quality, count (batch size when buying, stack size otherwise),
+price (copper, per batch or for the whole stack), numAvailable (-1 = unlimited), maxStack,
+hasExtendedCost, isUsable, isPurchasable, affordable
+
+## Tooltip module
+The window calls Attach, ShowMerchantItem, ShowBuybackItem, ShowBagItem, Hide and Refresh.
+Item details show in the panel; docked tooltips beside the window are an option (ns.db.details). ShowWorn puts what the
+player wears beside the window. Bags:TooltipSpot says which side has room and how much.
+
+## Frames
+Controller Forever measures how far our window and the two levels of frames in it reach, ignoring their scale. So no frame
+with a scale of its own may sit in those two levels. `tests/beside.lua` checks it.
+
+## BulkBuy module
+- ns.BulkBuy:Open(item)   called when A is pressed on a "buy" item. Must also cover extended cost and
+  high price confirmation. X on a tile calls ns:BuyOne(item), a single vendor batch, handled by the window.
+- Draw inside `ns.window.pickerSlot` (a frame over the tile area, 536 x 386 or 436; hidden by default: Show/Hide it).
+- ns.BulkBuy:Close() is called when the window hides, the vendor closes, or the tab changes.
+
+## Input: ns.Input:Push(handler) / ns.Input:Pop(handler)
+handler:OnButton(key, isRepeat) -> while on top of the stack it gets every press.
+Keys: UP DOWN LEFT RIGHT A B X Y LB RB LT RT RS LS (sticks pressed) MENU.
+LT and RT mean "change tab", LB and RB "change category"; Input and the glyphs translate to the real buttons
+(ns.db.bumpers). MENU opens Options from every tab, LS opens sort and filter on Buy and Sell. D-pad repeats while held (isRepeat = true).
+
+## Look
+- ns.Theme:Get(name) -> r, g, b, a. Names: bg, panel, border, accent, text, dim, good, bad, focus
+- ns.UI.Text(parent, size, colorName) -> FontString that follows the theme
+- ns.UI.Panel(parent, bgName, borderName) -> Frame with flat fill and thin border that follows the theme
+- ns.UI.Money(copper) -> string with coin icons
+- ns.Hints:Set({ {"A","Buy"}, {"B","Back"} }) / ns.Hints:Reset()   footer button hints with controller glyphs
+
+## Tabs: ns:AddTab(tab)   call at file load, from your own file in Modules/
+tab = {
+  key = "history", name = "History",
+  order = 40,                      Buy 10, Sell 20, Buy Back 30, Repair 40, Junk 50, History 60, Vendor Log 70
+  Build = function(self, page) end first time the tab opens; page is an empty Frame, draw in it
+  Refresh = function(self) end     each time it opens, and when bags, money or durability change
+  OnButton = function(self, key, isRepeat) return true if used end
+  Hints = function(self) return { {"A","Repair"}, ... } end   the window adds LT/RT and B
+  Close = function(self) end       optional; the tab is left or the window hides
+}
+- page is the whole area between the tab bar and the hints. It is 1000 x 436 with the side panel on and
+  724 x 436 with it off, so anchor to page's edges. The categories, tiles, side panel and strip are hidden.
+- usesPanel = true keeps the item panel beside your page, which is then always 724 wide. Feed it with
+  ns:SetFocusedItem(item, owner), nil to empty it. item.source is "equipped" (slot), "sell" (bag, slot) or "link"
+  (link); priceLabel replaces the word above the price. owner is the focused button, for the docked tooltip.
+- LT, RT are always the window's. B reaches OnButton first; if you do not return true it closes the window.
+- Call ns.Hints:Refresh() when your focus changes. ns.Confirm:Ask{ title, text, {"A","Yes",fn} } asks a question.
+- Tabs change with ns.window:SetTab(key).
+
+## Settings
+- ns.defaults.myKey = value at file load, then read ns.db.myKey (saved account wide in ForvenderDB).
+- ns.Options:AddRow{ section, key, name, values, labels, help, onChange } adds a row. Sections: look, filter, items,
+  controls, auto. help is a line shown under the rows. ns.Options:Open("auto") opens a section.
+- Automation another addon may already do: add handled = "bags" | "sellJunk" | "repair" and off = <its off value>, and
+  read the setting with ns.Options:Value(key), not ns.db[key]. ns.Others:Handles(what) names the other addon, or nil.
+
+## Junk
+ns.Items.IsJunk(item) decides what the Sell tab files under Junk and what Sell Junk sells.
+It returns quality == 0 now; the junk module may replace it. item has itemID, link, quality, bag, slot.
+
+## Bags: the game opens the bags with its own vendor window (see Main.lua) and Bags.lua moves ours clear of them.
+Never open or close bags, show game panels or change focus from our code in the gamepad UI: the game blocks it.
+## Input: PADBACK (View, Select) belongs to the game and only moves between vendor and bags; never use it for a feature.
+ns.Input:IsGamepadUI() is the game's setting, ns.Input:UsesPad() says which hints to show; INPUT_CHANGED fires when it changes.
+## List view: ns.db.view is "grid" or "list". Set at the top of the LS menu (Options, "View and sort"). RS only shows or hides the comparison.
+
+## Sorting and filters: Layout.Sort and Layout.Filter (pure). item.kind, item.level, item.classID, item.subclassID are set on
+every item from Items.lua. ns.db.sort is remembered; the filters are cleared for each vendor.
+
+## Options can be open without a vendor (ns.Options:Toggle). Then ns.window is hidden: ns.window:Refresh does nothing, and
+an option's onChange must not need a vendor. Mark rows that only make sense at a vendor with atVendor = true.

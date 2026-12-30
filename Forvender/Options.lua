@@ -1,0 +1,473 @@
+-- Two screens drawn over the window: options, and yes/no questions.
+local ADDON, ns = ...
+
+local UI, Theme = ns.UI, ns.Theme
+
+---------------------------------------------------------------------------------------------------------------
+-- Options
+---------------------------------------------------------------------------------------------------------------
+
+local Options = {}
+ns.Options = Options
+
+local SECTIONS = {
+	{ key = "look", name = "Look" },
+	{ key = "filter", name = "View and sort" },
+	{ key = "items", name = "Items" },
+	{ key = "controls", name = "Controller" },
+	{ key = "auto", name = "Automation" },
+}
+
+local ON_OFF = { "On", "Off" }
+
+local function FillKinds(row)
+	row.values, row.labels = { "all" }, { "Everything" }
+	for _, kind in ipairs(ns.window:Kinds()) do
+		table.insert(row.values, kind)
+		table.insert(row.labels, kind)
+	end
+end
+
+-- atVendor: only for the vendor you are talking to, so not on show when the options are open on their own.
+local ROWS = {
+	ns.Skin.optionRow,
+	{ section = "look", key = "scale", name = "Window size", values = { 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5 },
+		labels = { "80%", "90%", "100%", "110%", "120%", "130%", "140%", "150%" } },
+	{ section = "look", key = "tilePrices", name = "Prices in the grid", values = { true, false }, labels = ON_OFF },
+	{ section = "look", key = "minimap", name = "Button at the minimap", values = { true, false }, labels = ON_OFF,
+		help = "Opens these options. So do /forvender and the game's own list of addons at the minimap.",
+		onChange = function() ns:PlaceMinimapButton() end },
+
+	{ section = "filter", key = "view", name = "Show items as", values = { "grid", "list" }, labels = { "Grid", "List with names" } },
+	{ section = "filter", key = "sort", name = "Sort by", values = { "type", "name", "level", "price", "quality", "vendor" },
+		labels = { "Type", "Name", "Item level", "Price", "Rarity", "Vendor's own order" },
+		help = "Type puts swords with swords and mail with mail. Weapons and Armor then have a heading for each." },
+	{ section = "filter", atVendor = true, key = "kind", name = "Only this type", fill = FillKinds },
+	{ section = "filter", atVendor = true, key = "rarity", name = "Rarity", values = { 0, 2, 3, 4 },
+		labels = { "Any", "Uncommon and better", "Rare and better", "Epic and better" } },
+	{ section = "filter", atVendor = true, key = "usable", name = "Only what I can use", values = { true, false }, labels = ON_OFF, help = "For the Buy tab." },
+	{ section = "filter", atVendor = true, key = "affordable", name = "Only what I can afford", values = { true, false }, labels = ON_OFF, help = "For the Buy tab." },
+
+	{ section = "items", key = "details", name = "Item details", values = { "panel", "tooltip", "both" },
+		labels = { "Panel in the window", "Tooltip beside it", "Both" } },
+	{ section = "items", key = "compare", name = "Compare automatically", values = { true, false }, labels = ON_OFF,
+		help = "Shows what you wear beside the window when you look at a weapon or armor. Pressing the right stick shows or hides it either way, until you leave the vendor.",
+		onChange = function() ns.window:ForgetCompare() end },
+	{ section = "items", key = "allClasses", name = "Show items for other classes", values = { true, false }, labels = ON_OFF },
+
+	{ section = "controls", key = "bumpers", name = "Bumpers change", values = { "tabs", "categories" }, labels = { "Tabs", "Categories" },
+		help = "The triggers do the other one." },
+
+	{ section = "auto", key = "openBags", name = "Open bags with the vendor", values = { true, false }, labels = ON_OFF,
+		handled = "bags", off = false,
+		onChange = function() ns.Bags:Switched() end },
+}
+
+local open, section, selected = false, 1, 1 -- selected is a place in `rows`
+local slot -- the frame they are open in: a part of the vendor window, or a window of their own
+local alone -- that window
+local rows = {} -- the open section's rows
+local root, lines, buttons, pageText, help
+local LINE, TOP, SIDE, FOOT = 44, 54, 176, 66 -- row height, first row, width of the sections, room for the help text
+
+-- Another file can add its own setting: { section, key, name, values, labels, help, onChange }. Set
+-- ns.defaults[key] too. handled and off are for automation: see Options:Value.
+function Options:AddRow(row)
+	ROWS[#ROWS + 1] = row
+end
+
+local function Find(key)
+	for _, row in ipairs(ROWS) do
+		if row.key == key then
+			return row
+		end
+	end
+end
+
+-- The addon that already does what this row is about, or nil.
+local function Handler(row)
+	if row.handled and ns.Others then
+		local ok, name = pcall(ns.Others.Handles, ns.Others, row.handled)
+		return ok and name or nil
+	end
+end
+
+-- What a setting comes down to: its "off" value while another addon does the same job, unless the player
+-- turned ours on anyway.
+function Options:Value(key)
+	local row = Find(key)
+	if row and row.handled and not (ns.db.anyway and ns.db.anyway[key]) and Handler(row) then
+		return row.off
+	end
+	return ns.db[key]
+end
+
+local function PageOf(i)
+	local fit = math.max(1, math.floor((slot:GetHeight() - TOP - FOOT) / LINE))
+	return fit, math.floor((i - 1) / fit) * fit
+end
+
+local function OpenSection(i)
+	section, selected, rows = i, 1, {}
+	for _, row in ipairs(ROWS) do
+		if (row.section or "look") == SECTIONS[i].key and not (row.atVendor and slot ~= ns.window.optionsSlot) then
+			if row.fill then
+				row:fill()
+			end
+			rows[#rows + 1] = row
+		end
+	end
+end
+
+local Draw, Change
+
+local function Line(n)
+	local line = UI.Panel(root, "panel", "border", "Button")
+	line:SetPoint("TOPLEFT", SIDE + 14, -TOP - (n - 1) * LINE)
+	line:SetPoint("TOPRIGHT", -16, -TOP - (n - 1) * LINE)
+	line:SetHeight(LINE - 6)
+	line.name = UI.Text(line, 17, "text")
+	line.name:SetPoint("LEFT", 14, 0)
+	line.value = UI.Text(line, 16, "text")
+	line.value:SetPoint("RIGHT", -14, 0)
+	line.focus = CreateFrame("Frame", nil, line)
+	line.focus:SetAllPoints()
+	UI.Outline(line.focus, 2, "focus", "OVERLAY")
+	line:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	line:SetScript("OnEnter", function()
+		if not ns.Input:MouseIsResting() then
+			selected = line.row
+			Draw()
+		end
+	end)
+	line:SetScript("OnClick", function(_, button)
+		selected = line.row
+		Change(selected, button == "RightButton" and -1 or 1)
+	end)
+	lines[n] = line
+	return line
+end
+
+function Draw()
+	for i, button in ipairs(buttons) do
+		button.glow:SetShown(i == section)
+		button.name:SetThemeColor(i == section and "accent" or "text")
+	end
+	local fit, before = PageOf(selected)
+	pageText:SetText(#rows > fit and ("Page %d of %d"):format(before / fit + 1, math.ceil(#rows / fit)) or "")
+	for n = 1, math.max(fit, #lines) do
+		local i = before + n
+		local row = n <= fit and rows[i]
+		local line = lines[n] or row and Line(n)
+		if line then
+			line:SetShown(row and true or false)
+		end
+		if row then
+			local current = Options:Value(row.key)
+			line.row = i
+			line.name:SetText(row.name)
+			line.name:SetThemeColor(i == selected and "accent" or "text")
+			line.focus:SetShown(i == selected)
+			local label = tostring(current)
+			for v, value in ipairs(row.values) do
+				if value == current then
+					label = row.labels[v]
+				end
+			end
+			line.value:SetText("<  " .. label .. "  >")
+		end
+	end
+	local row = rows[selected]
+	local other = row and Handler(row)
+	if other then
+		local off = Options:Value(row.key) == row.off
+		help:SetText(other .. (off and " already does this, so it is off here. You can still turn it on." or " does this too, so it may happen twice."))
+	else
+		help:SetText(row and row.help or "")
+	end
+	help:SetThemeColor(other and "accent" or "dim")
+end
+
+function Change(i, step)
+	local row = rows[i]
+	if not row then
+		return
+	end
+	local current, at = Options:Value(row.key), 1
+	for v, value in ipairs(row.values) do
+		if value == current then
+			at = v
+		end
+	end
+	local new = row.values[(at - 1 + step) % #row.values + 1]
+	ns.db[row.key] = new
+	if row.handled then
+		ns.db.anyway = ns.db.anyway or {}
+		ns.db.anyway[row.key] = Handler(row) and new ~= row.off or nil
+	end
+	if row.key == "allClasses" and ns.window:IsShown() then
+		if ns.db.allClasses then SetMerchantFilter(LE_LOOT_FILTER_ALL) else ResetSetMerchantFilter() end
+	end
+	if row.onChange then
+		row.onChange(new)
+	end
+	Theme:Apply() -- also redraws the window behind
+	if ns.window:IsShown() then
+		ns.window:Place()
+	else
+		alone:Place()
+	end
+	Draw()
+end
+
+local function SetHints()
+	local hints = { { "UP", "" }, { "DOWN", "Choose" }, { "LEFT", "" }, { "RIGHT", "Change" }, { "LB", "" }, { "RB", "Section" } }
+	if SECTIONS[section].key == "filter" and slot == ns.window.optionsSlot then
+		hints[#hints + 1] = { "X", "Clear filters" }
+	end
+	hints[#hints + 1] = { "B", slot == ns.window.optionsSlot and "Back" or "Close" }
+	ns.Hints:Set(hints)
+end
+
+local function ShowSection(i)
+	OpenSection(i)
+	SetHints()
+	Draw()
+end
+
+local function Build()
+	root = UI.Panel(slot, "bg", "border")
+	root:EnableMouse(true)
+	local title = UI.Text(root, 22, "accent")
+	title:SetPoint("TOPLEFT", 16, -16)
+	title:SetText("Options")
+	pageText = UI.Text(root, 14, "dim")
+	pageText:SetPoint("TOPRIGHT", -20, -22)
+	help = UI.Text(root, 15, "dim")
+	help:SetPoint("BOTTOMLEFT", SIDE + 18, 14)
+	help:SetWidth(slot:GetWidth() - SIDE - 40)
+	help:SetJustifyH("LEFT")
+	lines, buttons = {}, {}
+	for i, info in ipairs(SECTIONS) do
+		local button = UI.Panel(root, "panel", "border", "Button")
+		button:SetSize(SIDE - 14, LINE - 6)
+		button:SetPoint("TOPLEFT", 14, -TOP - (i - 1) * LINE)
+		button.glow = button:CreateTexture(nil, "ARTWORK")
+		button.glow:SetPoint("TOPLEFT", 2, -2)
+		button.glow:SetPoint("BOTTOMRIGHT", -2, 2)
+		Theme:Paint(button.glow, function(region)
+			local r, g, b = Theme:Get("accent")
+			region:SetColorTexture(r, g, b, 0.22)
+		end)
+		button.name = UI.Text(button, 16, "text")
+		button.name:SetPoint("LEFT", 12, 0)
+		button.name:SetText(info.name)
+		button:SetScript("OnClick", function() ShowSection(i) end)
+		buttons[i] = button
+	end
+end
+
+-- Takes every filter off. The sort order stays.
+function Options:ClearFilters()
+	for _, key in ipairs({ "kind", "rarity", "usable", "affordable" }) do
+		ns.db[key] = ns.defaults[key]
+	end
+end
+
+function Options:OnButton(key, isRepeat)
+	if key == "UP" or key == "DOWN" then
+		selected = (selected - 1 + (key == "UP" and -1 or 1)) % #rows + 1
+		Draw()
+	elseif isRepeat then
+		return
+	elseif key == "LEFT" then
+		Change(selected, -1)
+	elseif key == "RIGHT" or key == "A" then
+		Change(selected, 1)
+	elseif key == "LB" or key == "LT" then
+		ShowSection((section - 2) % #SECTIONS + 1)
+	elseif key == "RB" or key == "RT" then
+		ShowSection(section % #SECTIONS + 1)
+	elseif key == "X" and SECTIONS[section].key == "filter" and slot == ns.window.optionsSlot then
+		self:ClearFilters()
+		ns.window:Refresh()
+		Draw()
+	elseif key == "B" or key == "MENU" or key == "LS" then
+		self:Close()
+	end
+end
+
+-- The window for the options without a vendor. The game plays no part in it, so it can't block anything.
+local function Alone()
+	local window = CreateFrame("Frame", "ForvenderOptionsFrame", UIParent)
+	window:Hide()
+	window:SetSize(ns.window.optionsSlot:GetWidth() + 32, ns.window.optionsSlot:GetHeight() + 96)
+	window:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
+	window:SetFrameStrata("HIGH")
+	window:SetToplevel(true)
+	window:EnableMouse(true)
+	window:SetMovable(true)
+	window:SetClampedToScreen(true)
+	table.insert(UISpecialFrames, "ForvenderOptionsFrame") -- Esc closes it
+	ns.Skin:Dress(window)
+
+	local top = CreateFrame("Frame", nil, window) -- drag handle
+	top:SetPoint("TOPLEFT")
+	top:SetPoint("TOPRIGHT")
+	top:SetHeight(48)
+	top:EnableMouse(true)
+	top:RegisterForDrag("LeftButton")
+	top:SetScript("OnDragStart", function() window:StartMoving() end)
+	top:SetScript("OnDragStop", function() window:StopMovingOrSizing() end)
+	local title = UI.Text(top, 24, "accent")
+	title:SetPoint("LEFT", 16, -3)
+	title:SetText("Forvender")
+	local close = CreateFrame("Button", nil, top)
+	close:SetSize(26, 26)
+	close:SetPoint("TOPRIGHT", -8, -8)
+	close.x = UI.Text(close, 20, "dim")
+	close.x:SetPoint("CENTER")
+	close.x:SetText("x")
+	close:SetScript("OnEnter", function(self) self.x:SetThemeColor("text") end)
+	close:SetScript("OnLeave", function(self) self.x:SetThemeColor("dim") end)
+	close:SetScript("OnClick", function() window:Hide() end)
+
+	window.slot = CreateFrame("Frame", nil, window)
+	window.slot:SetPoint("TOPLEFT", 16, -52)
+	window.slot:SetSize(ns.window.optionsSlot:GetSize())
+	window.hints = CreateFrame("Frame", nil, window)
+	window.hints:SetPoint("BOTTOMLEFT", 16, 6)
+	window.hints:SetPoint("BOTTOMRIGHT", -16, 6)
+	window.hints:SetHeight(32)
+
+	function window:Place()
+		self:SetScale(math.min(ns.db.scale, UIParent:GetWidth() / self:GetWidth(), UIParent:GetHeight() / self:GetHeight()))
+	end
+	window:HookScript("OnHide", function() Options:Close() end)
+	-- In combat a window can't let single controller buttons through to the game, and you need them there.
+	window:RegisterEvent("PLAYER_REGEN_DISABLED")
+	window:SetScript("OnEvent", function(self) self:Hide() end)
+	ns.Input:AttachOptions(window)
+	Theme:Apply() -- colours for all of this
+	return window
+end
+
+-- From the minimap, the addon list or a chat command: opens them wherever you are, or closes them.
+function Options:Toggle()
+	if open then
+		self:Close()
+	elseif ns.window:IsShown() then
+		ns.window:CloseOverlays()
+		self:Open()
+	elseif InCombatLockdown() then
+		ns:Print("options can open when the fight is over.")
+	else
+		self:Open()
+	end
+end
+
+-- key: the section to start in, or nil for the first one.
+function Options:Open(key)
+	if ns.window:IsShown() then
+		slot = ns.window.optionsSlot
+	else
+		alone = alone or Alone()
+		alone:Place()
+		slot = alone.slot
+		ns.Hints:Use(alone.hints)
+	end
+	if not root then
+		Build()
+	end
+	root:SetParent(slot)
+	root:SetAllPoints(slot)
+	open = true
+	if slot == ns.window.optionsSlot then
+		slot:Show()
+	else
+		alone:Show()
+	end
+	ns.Input:Push(self)
+	local start = 1
+	for i, info in ipairs(SECTIONS) do
+		if info.key == key then
+			start = i
+		end
+	end
+	ShowSection(start)
+end
+
+function Options:Close()
+	if open then
+		open = false
+		ns.window.optionsSlot:Hide()
+		if alone then
+			alone:Hide()
+		end
+		ns.Input:Pop(self)
+		ns.Hints:Use(ns.window.hints)
+		ns.Hints:Reset()
+	end
+end
+
+---------------------------------------------------------------------------------------------------------------
+-- Questions
+---------------------------------------------------------------------------------------------------------------
+
+local Confirm = {}
+ns.Confirm = Confirm
+
+local question, box
+
+-- question = { title, text, { key, label, onPick }, ... }. B always closes without doing anything.
+function Confirm:Ask(new)
+	if not box then
+		box = UI.Panel(ns.window.confirmSlot, "bg", "accent")
+		box:SetPoint("CENTER")
+		box:SetSize(440, 170)
+		box:EnableMouse(true)
+		box.title = UI.Text(box, 20, "accent")
+		box.title:SetPoint("TOP", 0, -24)
+		box.title:SetWidth(410)
+		box.text = UI.Text(box, 16, "text")
+		box.text:SetPoint("TOP", box.title, "BOTTOM", 0, -16)
+		box.text:SetWidth(410)
+	end
+	question = new
+	box.title:SetText(new.title)
+	box.text:SetText(new.text)
+	ns.window.confirmSlot:Show()
+	ns.Input:Push(self)
+	local hints = {}
+	for _, choice in ipairs(new) do
+		hints[#hints + 1] = { choice[1], choice[2] }
+	end
+	hints[#hints + 1] = { "B", "Cancel" }
+	ns.Hints:Set(hints)
+end
+
+function Confirm:OnButton(key, isRepeat)
+	if isRepeat then
+		return
+	end
+	if key == "B" then
+		self:Close()
+		return
+	end
+	for _, choice in ipairs(question) do
+		if choice[1] == key then
+			self:Close()
+			choice[3]()
+			return
+		end
+	end
+end
+
+function Confirm:Close()
+	if question then
+		question = nil
+		ns.window.confirmSlot:Hide()
+		ns.Input:Pop(self)
+		ns.Hints:Reset()
+	end
+end

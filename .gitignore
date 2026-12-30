@@ -1,0 +1,18 @@
+# Builds
+releases/
+*.zip
+
+# What the game, tests and tools leave behind
+WTF/
+SavedVariables/
+*.lua.bak
+/out/
+__pycache__/
+*.pyc
+
+# Editors and systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
