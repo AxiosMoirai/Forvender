@@ -209,10 +209,19 @@ test("button icons: automatic, Xbox, PlayStation or generic, changed at once fro
 	local function known(set) for _, k in ipairs(keys) do g:SetKey(k); local n = g.icon.tex:match("^atlas:(.+)$"); assert(GAMEICONS[n], tostring(n)); assert(n:find(set, 1, true), n) end g:SetKey("A") end
 	pick("xbox"); eq(g.icon.tex, "atlas:gamepad-xbox1-buttona-normal"); known("xbox1"); pick("playstation"); eq(g.icon.tex, "atlas:gamepad-ps-buttoncrox-normal"); known("-ps-")
 	g:SetKey("VIEW"); ControllerForever = { ModButtons = { createOn = true } }; pick("playstation"); eq(g.icon.tex, "atlas:Gamepad_Shp_Share_64"); pick("xbox"); eq(g.icon.tex, "atlas:gamepad-xbox1-view-normal"); ControllerForever = nil
-	pick("generic"); local seen = {}; for _, k in ipairs(keys) do g:SetKey(k); assert(g.icon.tex:find("Art.buttons$")); local c = table.concat(g.icon.coord, ","); assert(not seen[c]); seen[c] = true; assert(g.icon:IsShown()); assert(not g.letter:IsShown()) end
-	pick("auto"); g:SetKey("A"); assert(not g.icon:IsShown() or not g.icon.tex:find("Art.buttons$"))
+	pick("generic"); local seen = {}; for _, k in ipairs(keys) do g:SetKey(k); assert(g.own.tex:find("Art.buttons$")); local c = table.concat(g.own.coord, ","); assert(not seen[c]); seen[c] = true; assert(g.own:IsShown()); assert(not g.icon:IsShown()); assert(not g.letter:IsShown()) end
+	-- From every choice to every other one, each button must look as it does on a hint that never showed anything else.
+	-- The mock keeps the cut-out of a texture when it gets an atlas, as the game does.
+	local set = InputIconTextureSetUtility; InputIconTextureSetUtility = { GetNormalActiveInputIconButtonTexture = function(k) return "auto-" .. k end }
+	local function look(h) local t = {}; for _, p in ipairs({ "icon", "own", "letter" }) do local r = h[p]; if r:IsShown() then t[#t + 1] = p .. " " .. tostring(r.tex or r.text) .. " " .. table.concat(r.coord or { 0, 1, 0, 1 }, ",") end end return table.concat(t, "; ") end
+	local all = { "auto", "xbox", "playstation", "generic" }
+	for _, k in ipairs(keys) do for _, from in ipairs(all) do for _, to in ipairs(all) do for _, last in ipairs(all) do
+		pick(from); g:SetKey(k); pick(to); pick(last); local fresh = ns.UI.Glyph(win, 24, k); eq(look(g), look(fresh)); assert(look(g) ~= ""); fresh.key = nil; fresh:Hide()
+		if last ~= "generic" then assert(look(g):find("^icon atlas:.* 0,1,0,1$"), look(g)) end
+	end end end end
+	InputIconTextureSetUtility = set; pick("auto"); g:SetKey("A"); eq(g.own:IsShown(), false)
 	M.Press("MENU"); while not visible("Button icons") do M.Press("RB") end; while not visible("Automatic follows") do M.Press("DOWN") end
-	for _, v in ipairs({ "xbox", "playstation", "generic", "auto" }) do M.Press("RIGHT"); eq(ns.db.buttons, v); if v == "generic" then assert(g.icon.tex:find("Art.buttons$")) end end
+	for _, v in ipairs({ "xbox", "playstation", "generic", "auto" }) do M.Press("RIGHT"); eq(ns.db.buttons, v); eq(g.own:IsShown(), v == "generic") end
 	M.Press("B"); g:Hide(); C_Texture.GetAtlasInfo = info; pick("auto")
 end)
 local solo = function() return ForvenderOptionsFrame end

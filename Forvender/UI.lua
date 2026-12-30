@@ -170,11 +170,11 @@ local function SetGlyph(glyph, key)
 	glyph:SetAlpha(ns.Input:UsesPad() and 1 or 0)
 	key = UI.SwapShoulders(key)
 	local cell = ns.db.buttons == "generic" and GENERIC[key]
+	glyph.own:SetShown(cell and true or false)
 	if cell then
 		local x, y = cell % 4 / 4, math.floor(cell / 4) / 4
-		glyph.icon:SetTexture(ART .. "buttons")
-		glyph.icon:SetTexCoord(x, x + 0.25, y, y + 0.25)
-		glyph.icon:Show()
+		glyph.own:SetTexCoord(x, x + 0.25, y, y + 0.25)
+		glyph.icon:Hide()
 		glyph.letter:Hide()
 		return
 	end
@@ -197,6 +197,11 @@ function UI.Glyph(parent, size, key)
 	glyph:SetSize(size, size)
 	glyph.icon = glyph:CreateTexture(nil, "ARTWORK")
 	glyph.icon:SetAllPoints()
+	-- A picture of its own: the game keeps the cut-out from SetTexCoord when a texture gets an atlas later.
+	glyph.own = glyph:CreateTexture(nil, "ARTWORK")
+	glyph.own:SetAllPoints()
+	glyph.own:SetTexture(ART .. "buttons")
+	glyph.own:Hide()
 	glyph.letter = UI.Text(glyph, size * 0.6, "accent")
 	glyph.letter:SetPoint("CENTER")
 	function glyph:SetKey(newKey)
