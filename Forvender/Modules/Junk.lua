@@ -402,7 +402,7 @@ function Junk:OnButton(key, isRepeat)
 		ns:AskSellJunk()
 		return true
 	elseif key == "Y" then
-		ns:AskRepair()
+		ns.Preview:Open(not sideFocus and grid:Item() or nil)
 		return true
 	end
 end
@@ -419,6 +419,9 @@ function Junk:Hints()
 	end
 	if side[1] and side[1].enabled and sideFocus ~= 1 then
 		list[#list + 1] = { "X", "Sell junk" }
+	end
+	if not sideFocus and ns.Preview:Can(item) then
+		list[#list + 1] = { "Y", "Preview" }
 	end
 	return list
 end

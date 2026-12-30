@@ -7,6 +7,7 @@ ns.Layout = Layout
 
 -- In display order. `classes` are item class ids (Enum.ItemClass); "other" takes what is left.
 Layout.CATEGORIES = {
+	{ key = "refund", name = "Refundable", icon = "Interface\\Icons\\INV_Misc_Note_01", classes = {} }, -- only on the Sell tab
 	{ key = "use", name = "Use", icon = "Interface\\Icons\\INV_Potion_54", classes = { 0 } },
 	{ key = "weapons", name = "Weapons", icon = "Interface\\Icons\\INV_Sword_04", classes = { 2 } },
 	{ key = "armor", name = "Armor", icon = "Interface\\Icons\\INV_Chest_Chain", classes = { 4 } }, -- rings, necks and trinkets too

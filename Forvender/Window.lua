@@ -71,7 +71,6 @@ end)
 
 local title = UI.Text(top, 24, "accent")
 title:SetPoint("LEFT", MARGIN, -3)
-title:SetWidth(400)
 title:SetJustifyH("LEFT")
 title:SetWordWrap(false)
 
@@ -87,6 +86,50 @@ close:SetScript("OnClick", function() window:Hide() end)
 
 local money = UI.Text(top, 17, "text")
 money:SetPoint("RIGHT", -44, -3)
+
+-- What you have of the other currencies this vendor takes, left of your money. Pointing at them shows their names.
+local purse = CreateFrame("Frame", nil, top)
+purse:SetPoint("RIGHT", money, "LEFT", -20, 0)
+purse:SetSize(1, 24)
+purse:EnableMouse(true)
+purse:SetMouseClickEnabled(false) -- dragging the window still works here
+purse.text = UI.Text(purse, 16, "text")
+purse.text:SetPoint("RIGHT")
+purse:SetScript("OnEnter", function(self)
+	GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+	GameTooltip:SetText("You have")
+	for _, currency in ipairs(self.list) do
+		GameTooltip:AddLine(currency.owned .. "  " .. currency.name, 1, 1, 1)
+	end
+	GameTooltip:Show()
+end)
+purse:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local TITLE_ROOM = 240 -- the vendor's name always gets at least this much
+
+local function FillTop()
+	money:SetText(UI.Money(GetMoney()))
+	title:SetText(UnitName("npc") or "Vendor")
+	local room = window:GetWidth() - MARGIN - 44 - money:GetStringWidth() - 40
+	local list, shown = Items.Currencies(), ""
+	for i, currency in ipairs(list) do
+		local more = #list > i and "   +" .. #list - i or ""
+		local text = shown .. (i > 1 and "   " or "") .. ("%d |T%s:16:16|t"):format(currency.owned, currency.texture or 134400)
+		purse.text:SetText(text .. more)
+		if purse.text:GetStringWidth() > room - TITLE_ROOM then
+			purse.text:SetText(shown .. "   +" .. #list - i + 1)
+			break
+		end
+		shown = text
+	end
+	if not list[1] then
+		purse.text:SetText("")
+	end
+	purse.list = list
+	purse:SetShown(list[1] ~= nil)
+	purse:SetWidth(math.max(purse.text:GetStringWidth(), 1))
+	title:SetWidth(math.max(room - purse.text:GetStringWidth(), TITLE_ROOM))
+end
 
 local function Rule(y)
 	local line = window:CreateTexture(nil, "BORDER")
@@ -373,6 +416,21 @@ local function SideRows()
 	return list
 end
 
+local firstGear -- which gear the game showed when the vendor opened: LE_LOOT_FILTER_CLASS, _ALL...
+
+function window:ResetGear()
+	if ns.db.allClasses then
+		SetMerchantFilter(LE_LOOT_FILTER_ALL)
+	else
+		ResetSetMerchantFilter()
+	end
+	firstGear = GetMerchantFilter()
+end
+
+local function GearChanged()
+	return GetMerchantFilter() ~= firstGear
+end
+
 -- The text in the top right corner of the items.
 local function PageNote(at, count)
 	local notes = {}
@@ -380,6 +438,8 @@ local function PageNote(at, count)
 		notes[1] = best.now == 0 and "Keeping everything" or "Sells for " .. UI.ShortMoney(best.total)
 	elseif #visible < #items then
 		notes[1] = #items - #visible .. " filtered out"
+	elseif tab == "buy" and GearChanged() then
+		notes[1] = "Filtered"
 	end
 	if count > 1 then
 		notes[#notes + 1] = ("Page %d of %d"):format(at, count)
@@ -481,6 +541,12 @@ local function Tile(i)
 	end
 	tile = CreateFrame("Button", nil, area)
 	tile:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	tile:RegisterForDrag("LeftButton")
+	tile:SetScript("OnDragStart", function(self)
+		if self.slot.item.source == "buy" then
+			ns.Drag:Buy(self.slot.item)
+		end
+	end)
 	tile.back = UI.Fill(tile, "panel")
 	tile.icon = tile:CreateTexture(nil, "ARTWORK")
 	tile.icon:SetPoint("LEFT", 2, 0)
@@ -649,7 +715,7 @@ function PlacePage()
 	end
 end
 
-local READERS = { buy = Items.Buy, sell = Items.Sell, buyback = Items.Buyback }
+local READERS = { buy = Items.Buy, sell = function() return Items.Sell(true) end, buyback = Items.Buyback }
 
 -- Reads everything again and keeps the focus where it was: on the same item, or on the one that took its
 -- place in the order when it is gone.
@@ -669,8 +735,7 @@ function window:Refresh()
 			empty:SetText(info.empty or "")
 		end
 	end
-	money:SetText(UI.Money(GetMoney()))
-	title:SetText(UnitName("npc") or "Vendor")
+	FillTop()
 	if custom then
 		custom:Refresh()
 		ns.Panel:SetItem(customItem)
@@ -680,7 +745,7 @@ function window:Refresh()
 
 	items = READERS[tab]()
 	visible = tab == "buyback" and items or Layout.Sort(Layout.Filter(items, ns.db), ns.db.sort)
-	if #visible < #items then
+	if #visible < #items or tab == "buy" and GearChanged() then
 		empty:SetText("Your filters hide everything here.")
 	end
 	if tab == "buyback" then -- one list in the order things were sold, so the last mistake comes first
@@ -820,9 +885,13 @@ function window:ActivateSide(i)
 	end
 end
 
+-- Anything that costs more than plain money, or a lot of it, goes through the picker, which asks first.
+function ns:AsksBeforeBuying(item)
+	return item.hasExtendedCost or item.price >= ns.BulkBuy.config.confirmCopper
+end
+
 function ns:BuyOne(item)
-	-- Anything that costs more than plain money, or a lot of it, goes through the picker, which asks first.
-	if item.hasExtendedCost or item.price >= ns.BulkBuy.config.confirmCopper then
+	if self:AsksBeforeBuying(item) then
 		ns.BulkBuy:Open(item)
 	elseif not item.affordable then
 		UIErrorsFrame:AddMessage(ERR_NOT_ENOUGH_MONEY, 1, 0.1, 0.1)
@@ -831,27 +900,45 @@ function ns:BuyOne(item)
 	end
 end
 
-local function Sell(item)
+local function AskRefund(item, warn)
+	local back, enchants = Items.RefundText(item)
+	local question = {
+		title = "Return " .. item.name .. "?",
+		text = "You get back " .. (back or "what you paid") .. (enchants and "\nIts enchants and other extras are lost." or "") .. (warn and "\n" .. warn or ""),
+		{ "A", "Refund", function() Items.Refund(item) end },
+	}
+	if item.price > 0 then
+		question[2] = { "X", "Sell for " .. UI.ShortMoney(item.price), function() Items.SellItem(item) end }
+	end
+	ns.Confirm:Ask(question)
+end
+
+-- Sells an item from the bags, after a question where one is needed. sell: how, if not with Items.SellItem right away.
+-- Returns true if it was sold without asking.
+function ns:Sell(item, sell)
 	local warn
 	local favorite = ns.Favorites:Is(item.itemID)
 	if favorite then
 		ns.Favorites:Explain(item)
-		return
+		return false
 	elseif favorite == nil then
 		warn = "Controller Forever's favorites can't be read right now, so this could be one."
-	elseif Items.IsRefundable(item) then
-		warn = "You can still get a refund for this. Selling it gives up the refund."
-	elseif item.quality and item.quality >= Items.CONFIRM_QUALITY then
+	end
+	if Items.IsRefundable(item) then
+		AskRefund(item, warn)
+		return false
+	elseif not warn and item.quality and item.quality >= Items.CONFIRM_QUALITY then
 		warn = "This is a valuable item."
 	end
 	if not warn then
-		Items.SellItem(item)
-		return
+		return (sell or Items.SellItem)(item)
 	end
 	ns.Confirm:Ask({
-		title = "Sell " .. item.name .. "?", text = warn .. "\nThe vendor pays " .. UI.Money(item.price),
+		title = "Sell " .. item.name .. (item.count > 1 and " x" .. item.count or "") .. "?",
+		text = warn .. "\nThe vendor pays " .. UI.Money(item.price),
 		{ "A", "Sell", function() Items.SellItem(item) end },
 	})
+	return false
 end
 
 function ns:AskSellJunk()
@@ -889,7 +976,7 @@ local function Activate(item)
 	if category == "best" then
 		ns.Profiteer:Toggle(item)
 	elseif item.source == "sell" then
-		Sell(item)
+		ns:Sell(item)
 	elseif item.source == "buyback" then
 		Items.BuyBack(item)
 	elseif not ns.BulkBuy:Open(item) and ns.BulkBuy:IsBuying() then
@@ -951,7 +1038,7 @@ function window:OnButton(key, isRepeat)
 	elseif key == "LS" then
 		ns.Options:Open("filter")
 	elseif key == "Y" then
-		ns:AskRepair()
+		ns.Preview:Open(item)
 	elseif key == "X" and category == "best" then
 		ns.Profiteer:AskSell()
 	elseif key == "X" and tab == "sell" then
@@ -1011,7 +1098,7 @@ ns.Hints.default = function()
 			list[1] = { "A", "Buy...", click = "LEFT" }
 			list[2] = { "X", item.count > 1 and "Buy " .. item.count or "Buy 1", click = "RIGHT" }
 		else
-			list[1] = { "A", tab == "sell" and "Sell" or "Buy back", click = "LEFT" }
+			list[1] = { "A", item.refundable and "Refund..." or tab == "sell" and "Sell" or "Buy back", click = "LEFT" }
 		end
 	end
 	if category == "best" then
@@ -1021,12 +1108,12 @@ ns.Hints.default = function()
 	elseif tab == "sell" and select(2, Items.JunkTotal(items)) > 0 then
 		list[#list + 1] = { "X", "Sell junk" }
 	end
-	if (Items.Repair() or 0) > 0 then
-		list[#list + 1] = { "Y", "Repair" }
+	if ns.Preview:Can(item) then
+		list[#list + 1] = { "Y", "Preview" }
 	end
 	list[#list + 1] = { "LB", "" }
 	list[#list + 1] = { "RB", "Category" }
-	list[#list + 1] = { "LS", item and ns.Preview:Can(item) and "Preview, sort" or "View and sort" }
+	list[#list + 1] = { "LS", "View and sort" }
 	AddCompareHint(list)
 	AddBagsHint(list)
 	list[#list + 1] = { "MENU", "Options" }
@@ -1151,11 +1238,6 @@ end)
 function window:Open()
 	ns.Options:Close() -- they may be open on their own
 	self.opening = true
-	if ns.db.allClasses then
-		SetMerchantFilter(LE_LOOT_FILTER_ALL)
-	else
-		ResetSetMerchantFilter()
-	end
 	ns.Bags:Forget()
 	comparing = nil
 	ns.Options:ClearFilters() -- last vendor's filters would only hide things here

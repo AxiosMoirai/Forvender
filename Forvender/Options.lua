@@ -28,6 +28,21 @@ local function FillKinds(row)
 	end
 end
 
+local function FillGear(row)
+	row.values, row.labels = { LE_LOOT_FILTER_CLASS }, { (UnitClass("player")) }
+	for i = 1, GetNumSpecializations and GetNumSpecializations() or 0 do
+		local _, name = C_SpecializationInfo.GetSpecializationInfo(i, false, false, nil, UnitSex("player"))
+		if name then
+			table.insert(row.values, LE_LOOT_FILTER_SPEC1 + i - 1)
+			table.insert(row.labels, name)
+		end
+	end
+	for _, more in ipairs({ { LE_LOOT_FILTER_BOE, ITEM_BIND_ON_EQUIP }, { LE_LOOT_FILTER_ALL, "Every class" } }) do
+		table.insert(row.values, more[1])
+		table.insert(row.labels, more[2])
+	end
+end
+
 -- atVendor: only for the vendor you are talking to, so not on show when the options are open on their own.
 local ROWS = {
 	ns.Skin.optionRow,
@@ -38,19 +53,15 @@ local ROWS = {
 		help = "Opens these options. So do /forvender and the game's own list of addons at the minimap.",
 		onChange = function() ns:PlaceMinimapButton() end },
 
-	-- `action` rows do something at once, for as long as `when` says there is something to do.
-	{ section = "filter", atVendor = true, name = "Preview on my character", value = "Show", help = "How this item looks on you. With a mouse: Ctrl and click it.",
-		when = function() return ns.Preview:Can(ns:GetFocusedItem()) end,
-		action = function()
-			local item = ns:GetFocusedItem()
-			Options:Close()
-			ns.Preview:Open(item)
-		end },
 	{ section = "filter", key = "view", name = "Show items as", values = { "grid", "list" }, labels = { "Grid", "List with names" } },
 	{ section = "filter", key = "sort", name = "Sort by", values = { "type", "name", "level", "price", "quality", "vendor" },
 		labels = { "Type", "Name", "Item level", "Price", "Rarity", "Vendor's own order" },
 		help = "Type puts one-handed weapons first, then two-handed, then ranged. Weapons and Armor also have a heading for each type." },
 	{ section = "filter", atVendor = true, key = "kind", name = "Only this type", fill = FillKinds },
+	-- The game does this one and remembers it until the next vendor, hence get and set.
+	{ section = "filter", atVendor = true, name = "Show gear for", fill = FillGear, help = "For the Buy tab. Every class also lists what the vendor hides from you.",
+		when = function() return not C_GameRules.IsGameRuleActive(Enum.GameRule.MerchantFilterDisabled) end,
+		get = function() return GetMerchantFilter() end, set = function(filter) SetMerchantFilter(filter) end },
 	{ section = "filter", atVendor = true, key = "rarity", name = "Rarity", values = { 0, 2, 3, 4 },
 		labels = { "Any", "Uncommon and better", "Rare and better", "Epic and better" } },
 	{ section = "filter", atVendor = true, key = "usable", name = "Only what I can use", values = { true, false }, labels = ON_OFF, help = "For the Buy tab." },
@@ -61,7 +72,8 @@ local ROWS = {
 	{ section = "items", key = "compare", name = "Compare automatically", values = { true, false }, labels = ON_OFF,
 		help = "Shows what you wear beside the window when you look at a weapon or armor. Pressing the right stick shows or hides it either way, until you leave the vendor.",
 		onChange = function() ns.window:ForgetCompare() end },
-	{ section = "items", key = "allClasses", name = "Show items for other classes", values = { true, false }, labels = ON_OFF },
+	{ section = "items", key = "allClasses", name = "Show items for other classes", values = { true, false }, labels = ON_OFF,
+		help = "What each vendor starts with. \"Show gear for\" in View and sort changes it for one visit." },
 
 	{ section = "controls", key = "bumpers", name = "Bumpers change", values = { "tabs", "categories" }, labels = { "Tabs", "Categories" },
 		help = "The triggers do the other one." },
@@ -113,6 +125,13 @@ function Options:Value(key)
 	return ns.db[key]
 end
 
+local function Current(row)
+	if row.get then
+		return row.get()
+	end
+	return Options:Value(row.key)
+end
+
 local function PageOf(i)
 	local fit = math.max(1, math.floor((slot:GetHeight() - TOP - FOOT) / LINE))
 	return fit, math.floor((i - 1) / fit) * fit
@@ -154,7 +173,7 @@ local function Line(n)
 	end)
 	line:SetScript("OnClick", function(_, button)
 		selected = line.row
-		Change(selected, button == "RightButton" and -1 or 1, true)
+		Change(selected, button == "RightButton" and -1 or 1)
 	end)
 	lines[n] = line
 	return line
@@ -175,18 +194,18 @@ function Draw()
 			line:SetShown(row and true or false)
 		end
 		if row then
-			local current = row.key and Options:Value(row.key)
+			local current = Current(row)
 			line.row = i
 			line.name:SetText(row.name)
 			line.name:SetThemeColor(i == selected and "accent" or "text")
 			line.focus:SetShown(i == selected)
 			local label = tostring(current)
-			for v, value in ipairs(row.values or {}) do
+			for v, value in ipairs(row.values) do
 				if value == current then
 					label = row.labels[v]
 				end
 			end
-			line.value:SetText(row.action and row.value or "<  " .. label .. "  >")
+			line.value:SetText("<  " .. label .. "  >")
 		end
 	end
 	local row = rows[selected]
@@ -200,31 +219,29 @@ function Draw()
 	help:SetThemeColor(other and "accent" or "dim")
 end
 
--- pressed: with A or a click, not with the D-pad.
-function Change(i, step, pressed)
+function Change(i, step)
 	local row = rows[i]
 	if not row then
 		return
-	elseif row.action then
-		if pressed then
-			row.action()
-		end
-		return
 	end
-	local current, at = Options:Value(row.key), 1
+	local current, at = Current(row), 1
 	for v, value in ipairs(row.values) do
 		if value == current then
 			at = v
 		end
 	end
 	local new = row.values[(at - 1 + step) % #row.values + 1]
-	ns.db[row.key] = new
+	if row.set then
+		row.set(new)
+	else
+		ns.db[row.key] = new
+	end
 	if row.handled then
 		ns.db.anyway = ns.db.anyway or {}
 		ns.db.anyway[row.key] = Handler(row) and new ~= row.off or nil
 	end
 	if row.key == "allClasses" and ns.window:IsShown() then
-		if ns.db.allClasses then SetMerchantFilter(LE_LOOT_FILTER_ALL) else ResetSetMerchantFilter() end
+		ns.window:ResetGear()
 	end
 	if row.onChange then
 		row.onChange(new)
@@ -290,6 +307,7 @@ function Options:ClearFilters()
 	for _, key in ipairs({ "kind", "rarity", "usable", "affordable" }) do
 		ns.db[key] = ns.defaults[key]
 	end
+	ns.window:ResetGear()
 end
 
 function Options:OnButton(key, isRepeat)
@@ -301,7 +319,7 @@ function Options:OnButton(key, isRepeat)
 	elseif key == "LEFT" then
 		Change(selected, -1)
 	elseif key == "RIGHT" or key == "A" then
-		Change(selected, 1, key == "A")
+		Change(selected, 1)
 	elseif key == "LB" or key == "LT" then
 		ShowSection((section - 2) % #SECTIONS + 1)
 	elseif key == "RB" or key == "RT" then

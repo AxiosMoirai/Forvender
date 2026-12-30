@@ -87,7 +87,7 @@ local function ReadShelf()
 			seen[item.itemID] = true
 			local old = vendor.items[item.itemID]
 			local extra = item.hasExtendedCost and Items.ExtraCost(item.index) or nil
-			if not current.isNew and not old then
+			if not current.isNew and not old and GetMerchantFilter() == current.filter then
 				AddChange(vendor, { kind = "new", itemID = item.itemID, name = item.name, new = item.price })
 			elseif old and old.price ~= item.price and current.sameBuyer then
 				-- Reputation gives each character its own price, so only the same one can notice a change.
@@ -207,7 +207,8 @@ local function StartVisit()
 	end
 	local vendors = Atlas:Data().vendors
 	local vendor = vendors[id]
-	current = { isNew = vendor == nil, full = ns.db.allClasses == true }
+	-- Another filter shows more or fewer goods; that is no news about the vendor.
+	current = { isNew = vendor == nil, filter = GetMerchantFilter(), full = GetMerchantFilter() == LE_LOOT_FILTER_ALL }
 	if not vendor then
 		vendor = { first = time(), seenBy = {}, places = {}, items = {}, changes = {} }
 		vendors[id] = vendor
@@ -231,7 +232,7 @@ end
 local watcher = CreateFrame("Frame")
 watcher:SetScript("OnEvent", function()
 	if current then
-		current.full = current.full and ns.db.allClasses == true
+		current.full = current.full and GetMerchantFilter() == LE_LOOT_FILTER_ALL
 		current.isNew = current.isNew and time() - current.vendor.first < 3 -- names still arriving, not new goods
 		ReadShelf()
 	end

@@ -147,7 +147,7 @@ function R:SetShown(s) if s then self:Show() else self:Hide() end end
 function R:SetPropagateKeyboardInput(p) assert(not M.combat, "SetPropagateKeyboardInput in combat"); self.propagate = p end
 for _, k in ipairs({ "SetShadowOffset", "SetShadowColor", "SetSnapToPixelGrid", "SetTexelSnappingBias", "SetToplevel",
 	"EnableMouse", "SetMovable", "SetClampedToScreen", "RegisterForDrag", "RegisterForClicks", "EnableMouseWheel",
-	"SetAutoFocus", "SetNumeric", "SetMaxLetters", "HighlightText", "ClearFocus", "EnableGamePadButton", "StartMoving", "StopMovingOrSizing", "SetJustifyV" }) do R[k] = noop end
+	"SetAutoFocus", "SetNumeric", "SetMaxLetters", "HighlightText", "ClearFocus", "EnableGamePadButton", "StartMoving", "SetMouseClickEnabled", "StopMovingOrSizing", "SetJustifyV" }) do R[k] = noop end
 function CreateFrame(kind, name, parent) local f = New(kind, name, parent); if kind == "EditBox" then f.text = ""; f.size = 12; f.color4 = {1,1,1,1} end return f end
 UIParent = New("Frame", "UIParent"); UIParent.w, UIParent.h = W, H
 MerchantFrame = CreateFrame("Frame", "MerchantFrame", UIParent); MerchantFrame.shown = false
@@ -161,7 +161,7 @@ function MerchantFrame_MerchantClosed() MerchantFrame:Hide(); M.focus(nil) end
 -- Globals
 UISpecialFrames = {}
 STANDARD_TEXT_FONT = "font"; NUM_BAG_SLOTS = 4; NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
-LE_LOOT_FILTER_ALL = 1; ERR_NOT_ENOUGH_MONEY = "You don't have enough money."
+LE_LOOT_FILTER_ALL, LE_LOOT_FILTER_CLASS, LE_LOOT_FILTER_BOE, LE_LOOT_FILTER_SPEC1 = 1, 2, 3, 5; ITEM_BIND_ON_EQUIP = "Binds when equipped"; ERR_NOT_ENOUGH_MONEY = "You don't have enough money."
 SOUNDKIT = setmetatable({}, { __index = function(_, k) return k end })
 Enum = { UITextureSliceMode = { Stretched = 0, Tiled = 1 }, PlayerInteractionType = { Merchant = 5 }, TooltipDataLineType = { None = 0, SellPrice = 11, ItemName = 22, Separator = 23 } }
 ITEM_MOD_STRENGTH_SHORT, ITEM_MOD_STAMINA_SHORT, ITEM_MOD_AGILITY_SHORT = "Strength", "Stamina", "Agility"
@@ -241,9 +241,25 @@ function GetMerchantItemMaxStack(i) return M.items[M.stock[i].id].stack end
 function CanAffordMerchantItem(i) return M.money >= M.stock[i].price end
 function GetMerchantItemCostInfo() return 0 end
 function GetMerchantItemCostItem() end
-function ResetSetMerchantFilter() end
-function SetMerchantFilter() end
+M.filter = 2
+function ResetSetMerchantFilter() M.filter = 2 end
+function SetMerchantFilter(f) assert(f); M.filter = f end
+function GetMerchantFilter() return M.filter end
+function UnitSex() return 2 end
+function GetNumSpecializations() return #(M.specs or {}) end
+C_SpecializationInfo = { GetSpecializationInfo = function(i) return i, M.specs[i] end }
+C_GameRules = { IsGameRuleActive = function(rule) assert(rule == 77); return M.noFilter or false end }
+Enum.GameRule = { MerchantFilterDisabled = 77 }
+-- What the mouse holds: { "item", bag, slot } or { "merchant", index }.
+function M.Hold(what) M.held = what; M.Fire("CURSOR_CHANGED") end
+function GetCursorInfo() return M.held and M.held[1] end
+function ClearCursor() if M.held then M.Hold(nil) end end
+C_Cursor = { GetCursorItem = function() local h = M.held; if h and h[1] == "item" then return { GetBagAndSlot = function() return h[2], h[3] end } end end }
+function PickupMerchantItem(i)
+	if i == 0 then local h = assert(M.held); table.insert(M.calls, "drop:" .. M.bags[h[2]][h[3]].id); M.held = nil; M.dropped = h; M.Fire("CURSOR_CHANGED") else M.Hold({ "merchant", i }) end
+end
 C_MerchantFrame = {
+	GetMerchantCurrencies = function() return M.currencies or {} end,
 	GetItemInfo = function(i) local s = M.stock[i]; local x = M.items[s.id]; return { name = x.name, texture = x.id, price = s.price, stackCount = s.batch or 1, numAvailable = s.avail or -1, isPurchasable = true, isUsable = s.usable ~= false, hasExtendedCost = false } end,
 	GetBuybackItemID = function(i) return M.buyback[i].id end, IsSellAllJunkEnabled = function() return false end, SellAllJunkItems = function() end,
 }

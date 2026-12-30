@@ -2,6 +2,17 @@
 
 All dates are 2026.
 
+## 0.10.0 (December 30)
+
+- Y (Triangle) previews the item you are on, also on the Junk tab, and closes the preview again. It no longer repairs outside
+  the Repair tab, and the left stick menu no longer has the preview.
+- The top of the window shows how much you have of the special currencies and tokens this vendor takes. The item panel shows
+  what an item costs of them against what you have.
+- Things you can still return for a refund have their own category on the Sell tab. Selling one offers the refund first.
+- New filter "Show gear for" in the left stick menu: one specialization, Binds on Equip, or every class.
+- With the mouse, drag an item to your bags to buy it, or from your bags onto the window to sell it. Favorites and items you
+  keep on the Junk tab can't be sold by a drop, and anything that needs a question still asks.
+
 ## 0.9.2 (December 30)
 
 - See gear on your character before you buy or sell it, also mounts and pets: press the left stick on an item and choose

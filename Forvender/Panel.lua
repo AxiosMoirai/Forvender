@@ -251,6 +251,8 @@ local function Status(item)
 	elseif item.source == "sell" then
 		if ns.Favorites:Is(item.itemID) then
 			return "Favorite, never sold", "good"
+		elseif item.refundable then
+			return "Can be refunded", "good"
 		end
 		return "In your bags", "dim"
 	elseif item.source == "equipped" then
@@ -298,6 +300,14 @@ function Panel:SetItem(item)
 
 	local list, id = Description(item)
 	self.waitingFor = id
+	if item.hasExtendedCost then
+		list[#list + 1] = { "" }
+		list[#list + 1] = { "You have", nil, "accent" }
+		for _, cost in ipairs(ns.BulkBuy.OtherCosts(item.index)) do
+			local owned = cost.owned or 0
+			list[#list + 1] = { cost.name, owned .. " of " .. cost.value, "text", owned >= cost.value and "good" or "bad" }
+		end
+	end
 	Compare(item, list)
 	DrawLines(list)
 	if not same then

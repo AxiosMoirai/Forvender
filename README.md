@@ -22,7 +22,10 @@ just as well.
   for or carry.
 - **More tabs.** Sell, Buy Back, Repair, Junk, History (what you bought, sold and repaired) and Vendor Log (the vendors you
   have visited, with their stock and prices).
-- **Sorting and filters.** By type (one-handed, two-handed, then ranged weapons), name, item level, price or rarity, and only what you can use or afford.
+- **Sorting and filters.** By type (one-handed, two-handed, then ranged weapons), name, item level, price or rarity, gear for one
+  specialization, Binds on Equip, and only what you can use or afford.
+- **Special currencies.** See how much you have of what the vendor takes, and return recent purchases for a refund while the
+  game still allows it.
 - **Themes.** Several of its own, your class colour, one in the game's own style, and one that follows the look you set in
   Controller Forever if you use that.
 - **Automation, if you want it.** Open your bags, sell junk, repair. Where another addon already does the job, Forvender
@@ -43,16 +46,17 @@ Copy the `Forvender` folder into `World of Warcraft\_forever_\Interface\AddOns` 
 | D-pad | Move between items. Left from the first column goes to the categories, Repair and Options |
 | A (Cross) | Buy, with a quantity picker; sell; buy back |
 | X (Square) | Buy one, or sell all junk on the Sell tab (in Vendor-best, everything it lists) |
-| Y (Triangle) | Repair |
+| Y (Triangle) | Preview gear, mounts and pets on your character. On the Repair tab, repair everything |
 | B (Circle) | Back, close |
 | Bumpers | Previous or next tab |
 | Triggers | Previous or next category. Options can swap these with the bumpers |
-| Left stick, pressed | Preview the item on your character, grid or list, sorting and filters |
+| Left stick, pressed | Grid or list, sorting and filters |
 | Right stick, pressed | Show or hide what you wear, when you are on gear |
 | Menu (Options) | Options |
 | View (Select) | Move between the vendor and your bags |
 
-With the mouse: click to buy, right-click to buy one, turn the wheel for the next page, drag the top to move the window.
+With the mouse: click to buy, right-click to buy one, drag an item to your bags to buy it, drag one from your bags onto the
+window to sell it, turn the wheel for the next page, drag the top to move the window.
 Holding Shift shows what you wear, and Ctrl-click previews an item on your character.
 
 The button hints follow your controller. Options > Controller > Button icons can set them to Xbox, PlayStation or Generic.
