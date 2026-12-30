@@ -149,56 +149,92 @@ function Layout.ByHand(group)
 	return Split(group, function(item) return handOf[item.subclassID] or "Other weapons" end)
 end
 
--- Flows groups into pages of `metrics.height`, with `metrics.gap` between one group and the next heading. Each group starts on a new line under its heading.
--- Returns pages = { { headers = { { name, count, y } }, lines = { { slot, ... } } } } and a flat list
--- of slots = { item, page, line, col, x, y, n }.
+-- Flows groups into pages of `metrics.height`, with `metrics.gap` between one row of groups and the next heading.
+-- Groups that fit on one line stand side by side, each under its own heading, as long as there is room for the
+-- items and for the heading. Any other group starts at the left, and goes on below or on the next page.
+--   metrics.headingWidth(group)  how wide its heading is
+--   metrics.reserve              what the page number takes from the top right corner
+-- Returns pages = { { headers = { { name, count, x, y } }, lines = { { slot, ... } } } } and a flat list
+-- of slots = { item, page, line, col, x, y, n }. A line can have empty columns between two groups.
 function Layout.Paginate(groups, metrics)
 	local pages, slots = {}, {}
+	local columns, cellWidth = metrics.columns, metrics.cellWidth
 	local page, y
+	local row -- the last row, while it still takes groups: { line, y, col = the next free column }
 
 	local function NewPage()
 		page = { headers = {}, lines = {} }
 		pages[#pages + 1] = page
 		y = 0
+		row = nil
 	end
 	NewPage()
 
+	local function AddHeader(group, col, top)
+		page.headers[#page.headers + 1] = { name = group.name, count = #group.items, x = (col - 1) * cellWidth, y = top }
+	end
+
+	-- Puts items from `index` on into the line that is number `n` on the page. Returns the first one left over.
+	local function FillLine(group, index, n, col, top)
+		local line = page.lines[n] or {}
+		page.lines[n] = line
+		while group.items[index] and col <= columns do
+			local slot = {
+				item = group.items[index], page = #pages, line = n, col = col,
+				x = (col - 1) * cellWidth, y = top, n = #slots + 1,
+			}
+			line[#line + 1] = slot
+			slots[slot.n] = slot
+			index, col = index + 1, col + 1
+		end
+		return index
+	end
+
 	for _, group in ipairs(groups) do
 		local index = 1
+		local heading = metrics.headingWidth and metrics.headingWidth(group) or 0
 		while index <= #group.items do
-			if y > 0 then
-				y = y + (metrics.gap or 0)
-			end
-			-- A heading needs room for at least one line under it.
-			if y > 0 and y + metrics.header + metrics.cellHeight > metrics.height then
-				NewPage()
-			end
-			page.headers[#page.headers + 1] = { name = group.name, count = #group.items, y = y }
-			y = y + metrics.header
-			while index <= #group.items and y + metrics.cellHeight <= metrics.height do
-				local line = {}
-				page.lines[#page.lines + 1] = line
-				for col = 1, metrics.columns do
-					local item = group.items[index]
-					if not item then
-						break
-					end
-					local slot = {
-						item = item, page = #pages, line = #page.lines, col = col,
-						x = (col - 1) * metrics.cellWidth, y = y, n = #slots + 1,
-					}
-					line[col] = slot
-					slots[slot.n] = slot
-					index = index + 1
+			local left = #group.items - index + 1
+			local span = math.max(left, math.ceil(heading / cellWidth)) -- columns it needs on one line
+			local fits = row and row.col + span - 1 <= columns
+				and (row.y > 0 or (row.col - 1) * cellWidth + heading <= columns * cellWidth - (metrics.reserve or 0))
+			if fits then
+				AddHeader(group, row.col, row.y)
+				index = FillLine(group, index, #page.lines, row.col, row.y + metrics.header)
+				row.col = row.col + span
+			else
+				if y > 0 then
+					y = y + (metrics.gap or 0)
 				end
-				y = y + metrics.cellHeight
-			end
-			if index <= #group.items then
-				NewPage()
+				-- A heading needs room for at least one line under it.
+				if y > 0 and y + metrics.header + metrics.cellHeight > metrics.height then
+					NewPage()
+				end
+				row = left <= columns and { y = y, col = 1 + span } or nil
+				AddHeader(group, 1, y)
+				y = y + metrics.header
+				while index <= #group.items and y + metrics.cellHeight <= metrics.height do
+					index = FillLine(group, index, #page.lines + 1, 1, y)
+					y = y + metrics.cellHeight
+				end
+				if index <= #group.items then
+					NewPage()
+				end
 			end
 		end
 	end
 	return pages, slots
+end
+
+-- The slot of a line that is nearest to a column; the left one of two.
+local function Nearest(line, col)
+	local best
+	for _, slot in ipairs(line or {}) do
+		if not best or math.abs(slot.col - col) < math.abs(best.col - col) then
+			best = slot
+		end
+	end
+	return best
 end
 
 -- Where a D-pad press goes from `slot`: another slot, "side" for the category column, or nil to stay.
@@ -210,12 +246,10 @@ function Layout.Move(pages, slots, slot, key)
 		return slot.col == 1 and "side" or slots[slot.n - 1]
 	end
 	local lines = pages[slot.page].lines
-	local line
 	if key == "DOWN" then
-		line = lines[slot.line + 1] or (pages[slot.page + 1] and pages[slot.page + 1].lines[1])
+		return Nearest(lines[slot.line + 1] or (pages[slot.page + 1] and pages[slot.page + 1].lines[1]), slot.col)
 	elseif key == "UP" then
 		local before = pages[slot.page - 1]
-		line = lines[slot.line - 1] or (before and before.lines[#before.lines])
+		return Nearest(lines[slot.line - 1] or (before and before.lines[#before.lines]), slot.col)
 	end
-	return line and line[math.min(slot.col, #line)]
 end

@@ -69,6 +69,10 @@ end
 
 local TILE, HEADER, CELL_HEIGHT = 54, 22, 78
 
+local function PageNote(at, count)
+	return count > 1 and ("Page %d of %d"):format(at, count) or ""
+end
+
 -- parent: the frame to fill, width and height given. on.focus(item) when the focus moves, on.activate(item)
 -- on a click, on.draw(tile, item) for what is special about a tile (its label under the picture, mostly).
 function Kit.Grid(parent, width, height, on)
@@ -152,14 +156,14 @@ function Kit.Grid(parent, width, height, on)
 			local header = headers[i] or UI.Text(parent, 15, "accent")
 			headers[i] = header
 			header:ClearAllPoints()
-			header:SetPoint("TOPLEFT", 6, -info.y - 4)
-			header:SetText(("%s  %d"):format(info.name:upper(), info.count))
+			header:SetPoint("TOPLEFT", info.x + 6, -info.y - 4)
+			header:SetText(UI.Heading(info))
 			header:Show()
 		end
 		for i = #list + 1, #headers do
 			headers[i]:Hide()
 		end
-		self.pageText:SetText(#self.pages > 1 and ("Page %d of %d"):format(self.page, #self.pages) or "")
+		self.pageText:SetText(PageNote(self.page, #self.pages))
 	end
 
 	-- groups: { { name, items } }. Items need a `key` that stays the same between calls, so the focus can
@@ -172,9 +176,9 @@ function Kit.Grid(parent, width, height, on)
 				filled[#filled + 1] = group
 			end
 		end
-		self.pages, self.slots = ns.Layout.Paginate(filled, {
+		self.pages, self.slots = UI.Paginate(filled, {
 			columns = columns, cellWidth = cellWidth, height = height, header = HEADER, cellHeight = CELL_HEIGHT,
-		})
+		}, function(count) return PageNote(count, count) end)
 		self.focus = nil
 		for _, slot in ipairs(self.slots) do
 			if slot.item.key == old then

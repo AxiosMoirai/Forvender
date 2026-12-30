@@ -2,6 +2,11 @@
 
 All dates are 2026.
 
+## 0.7.0 (December 30)
+
+- Small groups stand side by side, each under its own heading, so more fits on a page. A group starts a new row only when
+  there is no room for it. This goes for the grid, the list and the Junk tab.
+
 ## 0.6.0 (December 30)
 
 - Sorting by type puts weapons in a stricter order: one-handed (axes, maces, swords, daggers, fist weapons), two-handed

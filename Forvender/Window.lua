@@ -361,6 +361,18 @@ local function SideRows()
 	return list
 end
 
+-- The text in the top right corner of the items.
+local function PageNote(at, count)
+	local notes = {}
+	if #visible < #items then
+		notes[1] = #items - #visible .. " filtered out"
+	end
+	if count > 1 then
+		notes[#notes + 1] = ("Page %d of %d"):format(at, count)
+	end
+	return table.concat(notes, "   ")
+end
+
 local function SelectCategory(key)
 	category = key
 	local shown = {}
@@ -375,16 +387,12 @@ local function SelectCategory(key)
 			shown[#shown + 1] = group
 		end
 	end
-	if ns.db.view == "list" then
-		pages, slots = Layout.Paginate(shown, {
-			columns = 2, cellWidth = AREA_WIDTH / 2, height = areaHeight, header = 22, gap = 6, cellHeight = LINE_HEIGHT + 4,
-		})
-		return
-	end
-	pages, slots = Layout.Paginate(shown, {
-		columns = 8, cellWidth = AREA_WIDTH / 8, height = areaHeight, header = 22, gap = 6,
-		cellHeight = ns.db.tilePrices and 78 or 62,
-	})
+	local list = ns.db.view == "list"
+	local columns = list and 2 or 8
+	pages, slots = UI.Paginate(shown, {
+		columns = columns, cellWidth = AREA_WIDTH / columns, height = areaHeight, header = 22, gap = 6,
+		cellHeight = list and LINE_HEIGHT + 4 or ns.db.tilePrices and 78 or 62,
+	}, function(count) return PageNote(count, count) end)
 end
 
 local function SideRowButton(i)
@@ -576,22 +584,15 @@ function Render()
 		local header = headers[i] or UI.Text(area, 15, "accent")
 		headers[i] = header
 		header:ClearAllPoints()
-		header:SetPoint("TOPLEFT", 6, -info.y - 4)
-		header:SetText(("%s  %d"):format(info.name:upper(), info.count))
+		header:SetPoint("TOPLEFT", info.x + 6, -info.y - 4)
+		header:SetText(UI.Heading(info))
 		header:Show()
 	end
 	for i = #list + 1, #headers do
 		headers[i]:Hide()
 	end
 
-	local notes = {}
-	if #visible < #items then
-		notes[1] = #items - #visible .. " filtered out"
-	end
-	if #pages > 1 then
-		notes[#notes + 1] = ("Page %d of %d"):format(page, #pages)
-	end
-	pageText:SetText(table.concat(notes, "   "))
+	pageText:SetText(PageNote(page, #pages))
 	RenderSide()
 end
 
