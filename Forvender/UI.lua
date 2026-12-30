@@ -131,17 +131,58 @@ local function CreateIsSelect()
 	return ok and on == true
 end
 
--- Shows the button the way the game draws it for the controller in use, or a plain letter if it can't.
-local function SetGlyph(glyph, key)
-	glyph:SetAlpha(ns.Input:UsesPad() and 1 or 0)
-	key = UI.SwapShoulders(key)
+-- The game's own pictures for each kind of controller, for players who choose one in Options. The game can only
+-- be asked about the controller in use.
+local PICTURES = {
+	xbox = {
+		A = "buttona", B = "buttonb", X = "buttonx", Y = "buttony", LB = "trigger-lb", RB = "trigger-rb",
+		LT = "trigger-lt", RT = "trigger-rt", LS = "stick-l3", RS = "stick-r3", MENU = "menu", VIEW = "view",
+		UP = "dpadup", DOWN = "dpaddown", LEFT = "dpadleft", RIGHT = "dpadright",
+	},
+	playstation = {
+		A = "buttoncrox", B = "buttoncircle", X = "buttonsquare", Y = "buttontriangle", LB = "triggerl1", RB = "triggerr1",
+		LT = "triggerl2", RT = "triggerr2", LS = "stickl3", RS = "stickr3", MENU = "menu", VIEW = "touchpad",
+		UP = "dpadup", DOWN = "dpaddown", LEFT = "dpadleft", RIGHT = "dpadright",
+	},
+}
+local PREFIX = { xbox = "gamepad-xbox1-", playstation = "gamepad-ps-" }
+
+-- Our own pictures without a brand: places in Art\buttons, which has four in a row.
+local GENERIC = {}
+for i, key in ipairs({ "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS", "MENU", "VIEW", "UP", "DOWN", "LEFT", "RIGHT" }) do
+	GENERIC[key] = i - 1
+end
+
+local function PictureFor(key)
+	local set = PICTURES[ns.db.buttons]
+	if set then
+		return set[key] and PREFIX[ns.db.buttons] .. set[key] .. "-normal"
+	end
 	local ok, atlas = pcall(function()
 		return InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(PAD[key])
 	end)
-	if key == "VIEW" and ok and atlas == "gamepad-ps-touchpad-normal" and CreateIsSelect() then
+	return ok and atlas
+end
+
+-- Shows the button the way the player chose, by default as the game draws it for the controller in use, or a
+-- plain letter if there is no picture.
+local function SetGlyph(glyph, key)
+	glyph:SetAlpha(ns.Input:UsesPad() and 1 or 0)
+	key = UI.SwapShoulders(key)
+	local cell = ns.db.buttons == "generic" and GENERIC[key]
+	if cell then
+		local x, y = cell % 4 / 4, math.floor(cell / 4) / 4
+		glyph.icon:SetTexture(ART .. "buttons")
+		glyph.icon:SetTexCoord(x, x + 0.25, y, y + 0.25)
+		glyph.icon:Show()
+		glyph.letter:Hide()
+		return
+	end
+	local atlas = PictureFor(key)
+	if atlas == "gamepad-ps-touchpad-normal" and CreateIsSelect() then
 		atlas = "Gamepad_Shp_Share_64"
 	end
-	local known = ok and atlas and C_Texture.GetAtlasInfo(atlas)
+	local known = atlas and C_Texture.GetAtlasInfo(atlas)
 	glyph.icon:SetShown(known and true or false)
 	glyph.letter:SetShown(not known)
 	if known then

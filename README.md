@@ -51,6 +51,8 @@ If you use KelaVendor, turn one of the two off: both replace the vendor window. 
 With the mouse: click to buy, right-click to buy one, turn the wheel for the next page, drag the top to move the window.
 Holding Shift shows what you wear.
 
+The button hints follow your controller. Options > Controller > Button icons can set them to Xbox, PlayStation or Generic.
+
 It works in both of the game's interfaces (Options > Gamepad > Enable Gamepad UI), and follows when you change that while
 playing.
 
