@@ -90,6 +90,23 @@ local function ControllerForeverBags()
 	return ok and bags or nil
 end
 
+-- The window of Controller Forever's bags while it is on screen, or nil. Not to be changed.
+function Bags:ControllerForeverWindow()
+	local cf = ControllerForeverBags()
+	return cf and cf.frame
+end
+
+-- Their Select goes back to the vendor, but only acts while their hints show it, and their small layout leaves that
+-- hint out. Then we take the press, where theirs would have gone over too: not while you type, hold an item, roll
+-- for loot or are on another screen of theirs.
+local function MissesSelect(cf)
+	local ok, misses = pcall(function()
+		local where = ControllerForever.Inv.selectVisit(cf)
+		return where and where ~= "ah" and not ControllerForever.Kit.legendHas(cf, "SELECT")
+	end)
+	return ok and misses and true or false
+end
+
 -- A window of Controller Forever's that has the controller now, or nil.
 function Bags:OtherWindow()
 	local ok, other = pcall(function()
@@ -220,7 +237,7 @@ function Bags:UpdateTurn()
 		Bind(focused == MerchantFrame and self:CanSwitch() and NEXT or nil)
 	end
 	seen = cf ~= nil
-	switcher:SetShown(turn == "bags" and not bound and not cf)
+	switcher:SetShown(turn == "bags" and not bound)
 	if turn ~= before then
 		ns:Fire("TURN_CHANGED")
 	end
@@ -249,8 +266,8 @@ function Bags:Switch()
 			pcall(ControllerForever.Inv.comeBack)
 			turn = not cf.away and "bags" or "vendor"
 		else
-			turn = "vendor"
 			Visit(cf)
+			turn = cf.away and "vendor" or "bags"
 		end
 	elseif IsGameBag(Focused()) and not bound then
 		kept = turn == "bags"
@@ -258,7 +275,7 @@ function Bags:Switch()
 	else
 		return false
 	end
-	switcher:SetShown(turn == "bags" and not bound and not cf)
+	switcher:SetShown(turn == "bags" and not bound)
 	ns:Fire("TURN_CHANGED")
 	return true
 end
@@ -286,7 +303,8 @@ if not InCombatLockdown() then
 	switcher:SetPropagateKeyboardInput(true)
 end
 switcher:SetScript("OnGamePadButtonDown", function(self, button)
-	local ours = button == "PADBACK"
+	local cf = ControllerForeverBags()
+	local ours = button == "PADBACK" and (not cf or MissesSelect(cf))
 	if not InCombatLockdown() then
 		self:SetPropagateKeyboardInput(not ours)
 	end

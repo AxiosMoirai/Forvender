@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## 0.10.1 (December 30)
+
+- Fixed: with Controller Forever's bags in their simple layout, Select did not come back from the bags to the vendor.
+- Fixed: dragging an item from the vendor onto Controller Forever's bags did not buy it. While you drag, their window says
+  what a drop costs. The item goes where there is room, and nothing in your bags is moved.
+
 ## 0.10.0 (December 30)
 
 - Y (Triangle) previews the item you are on, also on the Junk tab, and closes the preview again. It no longer repairs outside
