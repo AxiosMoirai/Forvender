@@ -2,6 +2,14 @@
 
 All dates are 2026.
 
+## 0.11.0 (December 30)
+
+- "Mirror Controller Forever" now also uses its box border on the item panel, the preview, the amount picker, questions,
+  the options and the summary boxes on Repair, Junk and History. It follows the look you set there.
+- While mirroring, "Button icons: Automatic" uses Controller Forever's button pictures in the style you picked there. Xbox,
+  PlayStation and Generic still win when you choose them. If it has no picture for a button, or is set to the game's own,
+  you see the game's icons as before.
+
 ## 0.10.1 (December 30)
 
 - Fixed: with Controller Forever's bags in their simple layout, Select did not come back from the bags to the vendor.

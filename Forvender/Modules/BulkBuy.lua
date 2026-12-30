@@ -513,7 +513,7 @@ end
 local function Build()
 	local slot = ns.window.pickerSlot
 	ui = {}
-	local root = ns.UI.Panel(slot, "bg", "border")
+	local root = ns.UI.Card(slot, "bg", "border")
 	root:SetAllPoints(slot)
 	root:EnableMouse(true) -- so clicks do not reach the tiles underneath
 	root:EnableMouseWheel(true)

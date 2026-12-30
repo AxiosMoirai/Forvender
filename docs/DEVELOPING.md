@@ -89,6 +89,9 @@ LT and RT mean "change tab", LB and RB "change category"; Input and the glyphs t
 - ns.Theme:Get(name) -> r, g, b, a. Names: bg, panel, border, accent, text, dim, good, bad, focus
 - ns.UI.Text(parent, size, colorName) -> FontString that follows the theme
 - ns.UI.Panel(parent, bgName, borderName) -> Frame with flat fill and thin border that follows the theme
+- ns.UI.Card(parent, bgName, borderName) -> a Panel for the larger boxes; gets Controller Forever's box border while mirroring.
+  Keep text 9 units clear of its corners
+- A glyph with Controller Forever's wide bumper picture sticks out of its square by glyph.over on both sides
 - ns.UI.Money(copper) -> string with coin icons
 - ns.Hints:Set({ {"A","Buy"}, {"B","Back"} }) / ns.Hints:Reset()   footer button hints with controller glyphs
 

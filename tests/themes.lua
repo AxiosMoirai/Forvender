@@ -15,6 +15,7 @@ local function near(a, b) assert(math.abs(a - b) < 0.002, ("expected %s, got %s"
 local set = { BackColor = { .2, .4, .6 }, EdgeColor = { 1, .5, 0 }, Corners = "cut", Boxes = "both", BoxOpacity = 60, Bright = 100 }
 local paints = 0
 ControllerForever = {
+	RuleBar = { refreshFaceStyle = function() end },
 	WinLook = { spec = function() return { tone = "color", rgb = { 0, 1, 0 } } end, apply = function() end },
 	WindowStyle = {
 		make = function(back, rim) local h = { back = back, rim = rim }; for _, k in ipairs({ "base", "shade", "bar", "rule" }) do h[k] = back:CreateTexture() end return h end,
@@ -60,6 +61,81 @@ end)
 test("the game's bronze frame, or our brass one where the client lacks it", function()
 	pick("forever"); assert(Skin:Reach() == (bronze and 10 or 5)); pick("plain"); assert(Skin:Reach() == 3)
 	for _, r in ipairs(M.regions) do if type(r.tex) == "string" and r.tex:find("heavybronze") then assert(not r:IsVisible(), "bronze stays behind") end end
+end)
+-- Its box borders and button pictures. `missing` is a button it has no picture for.
+local boxes, missing, brand = {}, nil, "PS_"
+local function lend()
+	ControllerForever.Menu = { look = { cardFrame = function(card)
+		local f = { card = card, back = card:CreateTexture(nil, "BACKGROUND") }; boxes[#boxes + 1] = f
+		function f.paint(lit, here) f.lit, f.here = lit, here end
+		function f.show(on) f.back:SetShown(on) end
+		return f
+	end } }
+	ControllerForever.RuleBar.glyphFile = function(which)
+		if missing == "all" or which == missing then return nil end
+		return "CF\\" .. brand .. which, (which == "LB" or which == "RB") and 2 or 1
+	end
+end
+local KEYS = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS", "MENU", "VIEW", "UP", "DOWN", "LEFT", "RIGHT" }
+local function look(g)
+	local t = {}
+	for _, p in ipairs({ "icon", "own", "theirs", "letter" }) do local r = g[p]
+		if r:IsShown() then t[#t + 1] = table.concat({ p, tostring(r.tex or r.text), table.concat(r.coord or { 0, 1, 0, 1 }, ","), r.w, r.h, g.over }, " ") end
+	end
+	assert(#t == 1, "pictures shown at once: " .. #t); return t[1]
+end
+local function outlined(panel) for _, p in ipairs(panel.edges) do if p:IsShown() then return true end end return false end
+test("its border on the boxes while mirroring, ours in every other theme", function()
+	lend(); pick("mirror"); local box = ns.UI.Card(ns.window, "bg", "accent"); local f = boxes[#boxes]
+	assert(f.card == box and f.lit and f.here and f.back:IsShown() and not outlined(box) and box.fill:IsShown())
+	assert(#boxes >= 2, "the item panel has it too"); local count = #boxes
+	for _, theme in ipairs(ns.Themes) do
+		pick(theme.key); for _, b in ipairs(boxes) do assert(outlined(b.card) and not b.back:IsShown(), theme.key) end
+		pick("mirror"); for _, b in ipairs(boxes) do assert(not outlined(b.card) and b.back:IsShown(), theme.key) end
+	end
+	assert(#boxes == count, "made once for each box")
+	assert(outlined(ns.UI.Panel(ns.window)), "rows and tiles keep ours")
+end)
+test("its button pictures while mirroring; a set picked by hand wins, and one missing picture means none", function()
+	local info, set = C_Texture.GetAtlasInfo, InputIconTextureSetUtility
+	C_Texture.GetAtlasInfo = function() return {} end; InputIconTextureSetUtility = { GetNormalActiveInputIconButtonTexture = function(k) return "auto-" .. k end }
+	ns.db.bumpers = "categories"; local g = ns.UI.Glyph(ns.window, 24, "A"); ns.db.buttons = "auto"; pick("mirror")
+	assert(look(g) == "theirs CF\\PS_A 0,1,0,1 24 24 0", look(g))
+	g:SetKey("LB"); assert(look(g) == "theirs CF\\PS_LB 0,1,0,1 36 18 6", look(g)); g:SetKey("LT"); assert(g.over == 0)
+	ns.db.bumpers = "tabs"; g:SetKey("LT"); assert(look(g):find("PS_LB")); ns.db.bumpers = "categories"
+	g:SetKey("VIEW"); assert(look(g):find("PS_SELECT")); g:SetKey("LS"); assert(look(g):find("PS_LSTICK")); g:SetKey("MENU"); assert(look(g):find("PS_START"))
+	for _, gone in ipairs({ "RSTICK", "all" }) do missing = gone; for _, k in ipairs(KEYS) do g:SetKey(k); assert(look(g):find("^icon atlas:auto"), look(g)) end end
+	missing = nil; g:SetKey("A")
+	brand = "Xbox_"; assert(look(g):find("PS_A")); ControllerForever.RuleBar.refreshFaceStyle(); M.Tick(.02); assert(look(g):find("Xbox_A"), "follows a change made there"); brand = "PS_"
+	-- Every order of themes and icon sets: a button looks as it does on a hint that never showed anything else.
+	local states = {}
+	for _, theme in ipairs({ "mirror", "plain" }) do for _, icons in ipairs({ "auto", "xbox", "playstation", "generic" }) do states[#states + 1] = { theme, icons } end end
+	local function go(s) ns.db.buttons = s[2]; pick(s[1]) end
+	for _, k in ipairs({ "A", "LB", "VIEW", "UP" }) do for _, from in ipairs(states) do for _, to in ipairs(states) do
+		go(from); g:SetKey(k); go(to); local fresh = ns.UI.Glyph(ns.window, 24, k)
+		assert(look(g) == look(fresh), look(g) .. " / " .. look(fresh)); assert((look(g):find("^theirs") ~= nil) == (to[1] == "mirror" and to[2] == "auto"), look(g)); fresh.key = nil; fresh:Hide()
+	end end end
+	ns.db.buttons = "auto"; g.key = nil; g:Hide(); C_Texture.GetAtlasInfo, InputIconTextureSetUtility = info, set
+end)
+test("hints and tabs keep clear of its wide bumpers, bumpers and triggers either way", function()
+	for _, bumpers in ipairs({ "tabs", "categories" }) do
+		ns.db.bumpers, ns.db.buttons = bumpers, "auto"; pick("mirror"); M.Talk(); M.Press("RIGHT")
+		local bar, last = ns.Hints.bar, nil; local left, right = bar:GetLeft(), bar:GetRight(); local list = {}
+		for _, r in ipairs(M.regions) do if r.parent == bar and r.glyph and r:IsVisible() then list[#list + 1] = r end end
+		table.sort(list, function(a, b) return a:GetLeft() < b:GetLeft() end); assert(#list > 3)
+		for _, b in ipairs(list) do
+			assert(b:GetLeft() >= (last or left) - .01, bumpers .. " " .. b.glyph.key); last = b:GetRight(); assert(last <= right + .01, "past the end: " .. b.glyph.key)
+			assert(b.glyph.theirs:GetLeft() >= b:GetLeft() - .01); if b.label:GetText() ~= "" then assert(b.glyph.theirs:GetRight() <= b.label:GetLeft()) end
+		end
+	end
+	ns.db.bumpers = "tabs"
+end)
+test("its border or its pictures fail: ours come back, the rest of the mirror stays", function()
+	local box = ns.UI.Card(ns.window); pick("mirror"); assert(not outlined(box))
+	ControllerForever.Menu.look.cardFrame = function() error("changed") end; ControllerForever.RuleBar.glyphFile = function() error("changed") end
+	local other = ns.UI.Card(ns.window); assert(outlined(other)); pick("mirror"); assert(outlined(box) and outlined(other) and Theme:Current().mirror)
+	local g = ns.UI.Glyph(ns.window, 24, "A"); assert(not g.theirs:IsShown()); look(g)
+	ControllerForever.Menu, ControllerForever.RuleBar = nil, nil; pick("mirror"); assert(outlined(box)); look(g); g.key = nil; g:Hide()
 end)
 test("Controller Forever breaks: says so once, uses the first theme", function()
 	ControllerForever.WindowStyle.rgb = function() error("changed") end

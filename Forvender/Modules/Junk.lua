@@ -289,7 +289,7 @@ end
 
 function Junk:Build(page)
 	ui = { side = {} }
-	local box = UI.Panel(page, "panel", "border")
+	local box = UI.Card(page, "panel", "border")
 	box:SetPoint("TOPLEFT", 0, 0)
 	box:SetSize(SIDE, 104)
 	local heading = UI.Text(box, 13, "accent")

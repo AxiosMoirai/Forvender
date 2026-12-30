@@ -250,7 +250,7 @@ end
 
 function Service:Build(page)
 	ui = { actions = {} }
-	local summary = UI.Panel(page, "panel", "border")
+	local summary = UI.Card(page, "panel", "border")
 	summary:SetPoint("TOPLEFT", 0, 0)
 	summary:SetPoint("TOPRIGHT", 0, 0)
 	summary:SetHeight(SUMMARY_HEIGHT - 8)

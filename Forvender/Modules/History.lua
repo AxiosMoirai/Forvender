@@ -383,7 +383,7 @@ function History:Build(page)
 	ui = { filters = {}, totals = {} }
 	local width = page:GetWidth()
 
-	local box = UI.Panel(page, "panel", "border")
+	local box = UI.Card(page, "panel", "border")
 	box:SetPoint("TOPLEFT", 0, 0)
 	box:SetPoint("TOPRIGHT", 0, 0)
 	box:SetHeight(TOTALS_HEIGHT)

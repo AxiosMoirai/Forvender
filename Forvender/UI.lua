@@ -155,6 +155,23 @@ function UI.Panel(parent, bg, border, frameType)
 	return panel
 end
 
+-- A panel for the larger boxes: item details, the amount picker, questions. While the theme mirrors Controller
+-- Forever, that addon draws its own box border on it. The fill stays underneath, because its background lets things
+-- shine through.
+function UI.Card(parent, bg, border)
+	local panel = UI.Panel(parent, bg, border)
+	ns.Theme:Paint(panel, function()
+		local theirs = ns.Theme:Current().mirror and ns.Mirror:Card(panel, border == "accent")
+		if not theirs and ns.Mirror then
+			ns.Mirror:HideCard(panel)
+		end
+		for _, piece in ipairs(panel.edges) do
+			piece:SetShown(not theirs)
+		end
+	end)
+	return panel
+end
+
 function UI.Money(copper)
 	return C_CurrencyInfo.GetCoinTextureString(copper or 0)
 end
@@ -236,6 +253,22 @@ end
 local function SetGlyph(glyph, key)
 	glyph:SetAlpha(ns.Input:UsesPad() and 1 or 0)
 	key = UI.SwapShoulders(key)
+	-- Controller Forever's, while the theme mirrors it. Its bumpers are twice as wide as tall: those are drawn a little
+	-- lower, and stick out of the glyph's own square on both sides. The hint bar leaves room for that.
+	local theirs = ns.db.buttons == "auto" and ns.Theme:Current().mirror and ns.Mirror:Glyph(key)
+	glyph.theirs:SetShown(theirs and true or false)
+	glyph.over = 0
+	if theirs then
+		local size = glyph:GetHeight()
+		local height = theirs.wide > 1 and size * 0.75 or size
+		glyph.over = math.max(0, (height * theirs.wide - size) / 2)
+		glyph.theirs:SetTexture(theirs.file)
+		glyph.theirs:SetSize(height * theirs.wide, height)
+		glyph.own:Hide()
+		glyph.icon:Hide()
+		glyph.letter:Hide()
+		return
+	end
 	local cell = ns.db.buttons == "generic" and GENERIC[key]
 	glyph.own:SetShown(cell and true or false)
 	if cell then
@@ -269,6 +302,9 @@ function UI.Glyph(parent, size, key)
 	glyph.own:SetAllPoints()
 	glyph.own:SetTexture(ART .. "buttons")
 	glyph.own:Hide()
+	glyph.theirs = glyph:CreateTexture(nil, "ARTWORK")
+	glyph.theirs:SetPoint("CENTER")
+	glyph.theirs:Hide()
 	glyph.letter = UI.Text(glyph, size * 0.6, "accent")
 	glyph.letter:SetPoint("CENTER")
 	function glyph:SetKey(newKey)
@@ -289,7 +325,6 @@ local function RefreshGlyphs()
 		end
 	end
 end
-ns:On("THEME_CHANGED", RefreshGlyphs) -- after the settings have loaded and after every change in Options
 
 local pool, current = {}, nil
 local GAP, GLYPH = 18, 24
@@ -355,7 +390,9 @@ local function Draw()
 		button.glyph:SetKey(hint[1])
 		button.label:SetText(hint[2])
 		-- Two buttons that share a label stand close together: { "LB", "" }, { "RB", "Category" }
-		local front = GLYPH + 6
+		local over = pad and button.glyph.over or 0
+		local front = GLYPH + 6 + over * 2
+		button.glyph:SetPoint("LEFT", over, 0)
 		if pad then
 			button.mouse:Hide()
 			button.word:SetText("")
@@ -365,7 +402,7 @@ local function Draw()
 		button.label:ClearAllPoints()
 		button.label:SetPoint("LEFT", front, 0)
 		button.shift = hint.shift
-		local width = hint[2] == "" and GLYPH or front + button.label:GetStringWidth()
+		local width = hint[2] == "" and GLYPH + over * 2 or front + button.label:GetStringWidth()
 		button.space = hint[2] == "" and 4 or GAP
 		button:SetWidth(width)
 		total = total + width
@@ -392,6 +429,13 @@ end
 ns:On("INPUT_CHANGED", function()
 	RefreshGlyphs()
 	Draw()
+end)
+
+ns:On("THEME_CHANGED", function() -- after the settings have loaded and after every change in Options
+	RefreshGlyphs()
+	if Hints.bar and Hints.bar:IsVisible() then
+		Draw() -- the pictures can have another width now
+	end
 end)
 
 function Hints:Set(list)
