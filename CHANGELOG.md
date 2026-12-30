@@ -2,6 +2,11 @@
 
 All dates are 2026.
 
+## 0.5.0 (December 30)
+
+- New option: "Button icons", under Controller. Automatic follows your controller, or choose Xbox, PlayStation or Generic.
+- Forvender now has the MIT license.
+
 ## 0.4.0 (December 30)
 
 - Options open without a vendor: from a new button at the minimap, the game's list of addons there, `/forvender` or `/fv`.

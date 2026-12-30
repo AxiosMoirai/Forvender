@@ -57,6 +57,9 @@ local ROWS = {
 
 	{ section = "controls", key = "bumpers", name = "Bumpers change", values = { "tabs", "categories" }, labels = { "Tabs", "Categories" },
 		help = "The triggers do the other one." },
+	{ section = "controls", key = "buttons", name = "Button icons", values = { "auto", "xbox", "playstation", "generic" },
+		labels = { "Automatic", "Xbox", "PlayStation", "Generic" },
+		help = "Automatic follows your controller. Generic shows where a button is, without a brand's symbols." },
 
 	{ section = "auto", key = "openBags", name = "Open bags with the vendor", values = { true, false }, labels = ON_OFF,
 		handled = "bags", off = false,

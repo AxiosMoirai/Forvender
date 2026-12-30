@@ -4,6 +4,7 @@ local M = require("mock")
 M.World(); require("tabsmock")(M)
 local press = M.Press; M.Press = function(...) local took = press(...); M.Tick(.1); M.Tick(.1); return took end -- time for the server to answer
 local win
+local GAMEICONS = require("gameicons")
 local log, plain = {}, {}
 local function Fake(ns, key, order, extra)
 	local t = { key = key, name = key, order = order, Build = function(_, page) plain[key] = page end, Refresh = function() log[#log + 1] = key .. " refresh" end,
@@ -200,6 +201,19 @@ test("Select's icon: the touchpad as the game draws it, or Create when Controlle
 	local g = ns.UI.Glyph(win, 24, "VIEW"); local shown; g.icon.SetAtlas = function(_, a) shown = a end
 	g:SetKey("VIEW"); eq(shown, "gamepad-ps-touchpad-normal"); ControllerForever = { ModButtons = { createOn = true } }; g:SetKey("VIEW"); eq(shown, "Gamepad_Shp_Share_64"); g:SetKey("A"); eq(shown, "other")
 	ControllerForever = nil; C_Texture.GetAtlasInfo, InputIconTextureSetUtility = info, set; g:SetKey("VIEW")
+end)
+test("button icons: automatic, Xbox, PlayStation or generic, changed at once from Options", function()
+	local info = C_Texture.GetAtlasInfo; C_Texture.GetAtlasInfo = function() return {} end; open()
+	local keys, g = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS", "MENU", "VIEW", "UP", "DOWN", "LEFT", "RIGHT" }, ns.UI.Glyph(win, 24, "A")
+	local function pick(v) ns.db.buttons = v; ns:Fire("THEME_CHANGED") end
+	local function known(set) for _, k in ipairs(keys) do g:SetKey(k); local n = g.icon.tex:match("^atlas:(.+)$"); assert(GAMEICONS[n], tostring(n)); assert(n:find(set, 1, true), n) end g:SetKey("A") end
+	pick("xbox"); eq(g.icon.tex, "atlas:gamepad-xbox1-buttona-normal"); known("xbox1"); pick("playstation"); eq(g.icon.tex, "atlas:gamepad-ps-buttoncrox-normal"); known("-ps-")
+	g:SetKey("VIEW"); ControllerForever = { ModButtons = { createOn = true } }; pick("playstation"); eq(g.icon.tex, "atlas:Gamepad_Shp_Share_64"); pick("xbox"); eq(g.icon.tex, "atlas:gamepad-xbox1-view-normal"); ControllerForever = nil
+	pick("generic"); local seen = {}; for _, k in ipairs(keys) do g:SetKey(k); assert(g.icon.tex:find("Art.buttons$")); local c = table.concat(g.icon.coord, ","); assert(not seen[c]); seen[c] = true; assert(g.icon:IsShown()); assert(not g.letter:IsShown()) end
+	pick("auto"); g:SetKey("A"); assert(not g.icon:IsShown() or not g.icon.tex:find("Art.buttons$"))
+	M.Press("MENU"); while not visible("Button icons") do M.Press("RB") end; while not visible("Automatic follows") do M.Press("DOWN") end
+	for _, v in ipairs({ "xbox", "playstation", "generic", "auto" }) do M.Press("RIGHT"); eq(ns.db.buttons, v); if v == "generic" then assert(g.icon.tex:find("Art.buttons$")) end end
+	M.Press("B"); g:Hide(); C_Texture.GetAtlasInfo = info; pick("auto")
 end)
 local solo = function() return ForvenderOptionsFrame end
 test("options without a vendor: chat, minimap, addon list; settings change without touching vendor or bags", function()

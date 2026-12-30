@@ -11,6 +11,7 @@ ns.defaults = {
 	view = "grid", -- "grid" (tiles) or "list" (rows with names and item levels)
 	openBags = true, -- open the bags together with the vendor window
 	bumpers = "tabs", -- what LB and RB change: "tabs" or "categories". The triggers do the other one
+	buttons = "auto", -- pictures in the button hints: "auto" (the controller in use), "xbox", "playstation" or "generic"
 	sort = "type", -- "type", "vendor", "name", "level", "price" or "quality"
 	kind = "all", rarity = 0, usable = false, affordable = false, -- filters; cleared for each new vendor
 	tilePrices = true,

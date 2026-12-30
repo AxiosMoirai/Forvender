@@ -111,3 +111,64 @@ for _ in range(150):
     sky += b * np.exp(-r2 / (2 * s * s)) + b * .1 * np.exp(-r2 / (2 * (s * 6) ** 2))
 back("stars", sky, .62)
 print(means)
+
+# --- Buttons of a controller without a brand: 4 x 4 cells of 64 px, in the order of GENERIC in UI.lua ----------
+from PIL import ImageDraw, ImageFont
+Z = 8                                                        # drawn this much larger, then made smaller
+DARK, EDGE, DIM, LIT = 44, 170, 104, 255
+letter = lambda size: ImageFont.load_default(size * Z)       # the font that comes with Pillow
+
+def button(i, draw):
+    im = Image.new("LA", (64 * Z, 64 * Z))
+    d = ImageDraw.Draw(im)
+    box = lambda x0, y0, x1, y1, r, fill, edge=None, w=3: d.rounded_rectangle(
+        [x0 * Z, y0 * Z, x1 * Z - 1, y1 * Z - 1], r * Z, (fill, 255), edge and (edge, 255), w * Z)
+    text = lambda t, y, size: d.text((32 * Z, y * Z), t, (LIT, 255), letter(size), anchor="mm", stroke_width=Z // 2, stroke_fill=(LIT, 255))
+    draw(box, text, d)
+    px = np.asarray(im).astype(float) / 255                  # average grey by how much of it is there
+    a = px[..., 1]
+    small = lambda v: v.reshape(64, Z, 64, Z).mean((1, 3))
+    alpha = small(a)
+    grey = small(px[..., 0] * a) / np.maximum(alpha, 1e-6)
+    cells[i] = (grey, alpha)
+
+cells = {}
+def face(on):                                                # four buttons, the one to press is lit
+    def draw(box, text, d):
+        box(2, 2, 62, 62, 30, DARK, EDGE)
+        for k, (cx, cy) in enumerate(((32, 47), (47, 32), (17, 32), (32, 17))):
+            r = 9 if k == on else 6
+            box(cx - r, cy - r, cx + r, cy + r, r, LIT if k == on else DIM)
+    return draw
+def shoulder(name):                                          # bumpers are flat, triggers are tall
+    def draw(box, text, d):
+        top = 14 if name[1] == "1" else 3
+        box(2, top, 62, 50 if name[1] == "1" else 61, 12, DARK, EDGE)
+        text(name, 32, 27)
+    return draw
+def stick(name):                                             # a stick seen from above, pressed
+    def draw(box, text, d):
+        box(2, 2, 62, 62, 30, DARK, EDGE)
+        box(9, 9, 55, 55, 23, 70, DIM, 2)
+        text(name, 32, 24)
+    return draw
+def middle(right):                                           # the two small buttons in the middle
+    def draw(box, text, d):
+        box(2, 10, 62, 54, 14, DARK, EDGE)
+        box(12, 22, 28, 42, 7, DIM if right else LIT)
+        box(36, 22, 52, 42, 7, LIT if right else DIM)
+    return draw
+def dpad(on):
+    def draw(box, text, d):
+        for grow, grey in ((3, EDGE), (0, DARK)):
+            box(22 - grow, 5 - grow, 42 + grow, 59 + grow, 4 + grow, grey)
+            box(5 - grow, 22 - grow, 59 + grow, 42 + grow, 4 + grow, grey)
+        box(22, 20, 42, 44, 0, DARK), box(20, 22, 44, 42, 0, DARK)
+        points = [((32, 8), (23, 21), (41, 21)), ((32, 56), (23, 43), (41, 43)), ((8, 32), (21, 23), (21, 41)), ((56, 32), (43, 23), (43, 41))][on]
+        d.polygon([(px * Z, py * Z) for px, py in points], (LIT, 255))
+    return draw
+for i, draw in enumerate([face(0), face(1), face(2), face(3), shoulder("L1"), shoulder("R1"), shoulder("L2"), shoulder("R2"),
+                          stick("L3"), stick("R3"), middle(True), middle(False), dpad(0), dpad(1), dpad(2), dpad(3)]):
+    button(i, draw)
+rows = [[np.hstack([cells[r * 4 + c][k] for c in range(4)]) for r in range(4)] for k in (0, 1)]
+save("buttons", np.vstack(rows[0]), np.vstack(rows[1]))

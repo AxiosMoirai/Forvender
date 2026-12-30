@@ -52,6 +52,8 @@ def draw(match):
     im = picture(name)
     if c[0] > c[1]: im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if c[2] > c[3]: im = im.transpose(Image.FLIP_TOP_BOTTOM)
+    if abs(c[1] - c[0]) < 1 or abs(c[3] - c[2]) < 1:         # a part of the picture
+        im = im.crop((round(min(c[:2]) * im.width), round(min(c[2:]) * im.height), round(max(c[:2]) * im.width), round(max(c[2:]) * im.height)))
     if tiled == "1":
         tile = im.resize((round(im.width * scale * S), round(im.height * scale * S)), Image.LANCZOS)
         im = Image.new("RGBA", (w, h))
