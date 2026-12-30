@@ -2,6 +2,15 @@
 
 All dates are 2026.
 
+## 0.9.0 (December 30)
+
+- If you use Forever Profiteer, its "Sell vendor-best" is now part of the window: a Vendor-best category on the Sell tab
+  shows the items, how many there are and what they bring in. One button sells them all, after asking. Another keeps an
+  item off the list until you log out.
+- Items that sell best to a vendor have a small coin on the Sell tab.
+- Its "Buy list supplies" and "Sell list" are rows in the column, on the Buy and Sell tabs, when there is something to do.
+- Its floating buttons are out of sight while Forvender is open, and back whenever the game's own window is.
+
 ## 0.8.0 (December 30)
 
 - Weapons sorted by type have two levels: One-handed, Two-handed and Ranged, with Axes, Maces, Swords and so on under them.

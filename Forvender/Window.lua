@@ -38,6 +38,7 @@ local category = "all"
 local zone = "grid" -- what the D-pad moves in: "grid" or "side"
 local items, groups, pages, slots = {}, {}, {}, {}
 local visible = {} -- the items the filters let through, sorted
+local best -- on the Sell tab: what Forever Profiteer would sell here, from Modules/Profiteer.lua
 local focus -- the focused slot from Layout.Paginate
 local page = 1
 local sideRow = 1
@@ -343,6 +344,9 @@ end
 -- "All", the categories that have items, then the actions at the bottom.
 local function SideRows()
 	local list = { { key = "all", name = "All", count = #visible, icon = "Interface\\Icons\\INV_Misc_Coin_02" } }
+	if best then
+		list[2] = { key = "best", name = "Vendor-best", count = best.count, icon = "Interface\\Icons\\INV_Misc_Coin_01" }
+	end
 	for _, group in ipairs(groups) do
 		list[#list + 1] = { key = group.key, name = group.name, count = #group.items, icon = group.icon }
 	end
@@ -353,6 +357,9 @@ local function SideRows()
 			key = "repair", name = "Repair", action = function() ns:AskRepair() end,
 			note = cost > 0 and UI.ShortMoney(cost) or "Done", icon = "Interface\\Icons\\Trade_BlackSmithing",
 		}
+	end
+	for _, row in ipairs(ns.Profiteer:SideRows(tab)) do
+		list[#list + 1] = row
 	end
 	list[#list + 1] = {
 		key = "game", name = "WoW window", action = function() ns:SetEnabled(false) end, verb = "Switch",
@@ -368,7 +375,9 @@ end
 -- The text in the top right corner of the items.
 local function PageNote(at, count)
 	local notes = {}
-	if #visible < #items then
+	if category == "best" then -- its items are never filtered
+		notes[1] = best.now == 0 and "Keeping everything" or "Sells for " .. UI.ShortMoney(best.total)
+	elseif #visible < #items then
 		notes[1] = #items - #visible .. " filtered out"
 	end
 	if count > 1 then
@@ -380,6 +389,9 @@ end
 local function SelectCategory(key)
 	category = key
 	local shown = {}
+	if key == "best" then
+		shown[1] = { key = "best", name = "Vendor-best", items = Layout.Sort(best.items, ns.db.sort) }
+	end
 	for _, group in ipairs(groups) do
 		if (key == "weapons" or key == "armor") and group.key == key and ns.db.sort == "type" then
 			shown = key == "weapons" and Layout.ByHandAndType(group) or Layout.ByKind(group)
@@ -397,6 +409,7 @@ local function SelectCategory(key)
 		columns = columns, cellWidth = AREA_WIDTH / columns, height = areaHeight, snap = list and 1 or 2,
 		cellHeight = list and LINE_HEIGHT + 4 or ns.db.tilePrices and 78 or 62,
 	}, function(count) return PageNote(count, count) end)
+	empty:SetShown(#slots == 0)
 end
 
 local function SideRowButton(i)
@@ -431,14 +444,18 @@ local function SideRowButton(i)
 end
 
 local function RenderSide()
+	-- With every kind of item and every action there, the rows get a little lower so that all of them fit.
+	local room = areaHeight - (#side - side.categories) * (ROW + 4) - 4
+	local pitch = math.min(ROW + 1, math.floor(room / side.categories))
 	for i, info in ipairs(side) do
 		local row = SideRowButton(i)
 		row:ClearAllPoints()
 		if info.action then -- actions sit at the bottom of the column
 			row:SetPoint("BOTTOMLEFT", window, "TOPLEFT", MARGIN, -(AREA_Y + areaHeight) + (#side - i) * (ROW + 4))
 		else
-			row:SetPoint("TOPLEFT", MARGIN, -AREA_Y - (i - 1) * (ROW + 1))
+			row:SetPoint("TOPLEFT", MARGIN, -AREA_Y - (i - 1) * pitch)
 		end
+		row:SetHeight(info.action and ROW or pitch - 1)
 		row.icon:SetTexture(info.icon)
 		row.name:SetText(info.name)
 		row.count:SetText(info.note or info.count or "")
@@ -482,6 +499,10 @@ local function Tile(i)
 	tile.stock:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
 	tile.stock:SetPoint("TOPLEFT", 4, -4)
 	tile.stock:SetTextColor(1, 0.82, 0)
+	tile.best = tile:CreateTexture(nil, "OVERLAY") -- marks what sells best to a vendor
+	tile.best:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
+	tile.best:SetSize(14, 14)
+	tile.best:SetPoint("TOPLEFT", tile.icon, 2, -2)
 	tile.price = UI.Text(tile, 13, "text")
 	tile.name = UI.Text(tile, 15, "text") -- name and kind only show in the list view
 	tile.name:SetPoint("TOPLEFT", LINE_HEIGHT + 6, -4)
@@ -520,7 +541,7 @@ local function RenderTile(tile, slot)
 	tile.icon:SetSize(size - 4, size - 4)
 	tile.icon:SetTexture(item.icon or 134400)
 	local blocked = item.isPurchasable == false or item.isUsable == false
-	local gone = item.numAvailable == 0 or item.locked
+	local gone = item.numAvailable == 0 or item.locked or (category == "best" and item.best == "keep")
 	tile.icon:SetDesaturated(gone or not item.affordable)
 	if blocked then
 		tile.icon:SetVertexColor(1, 0.3, 0.3)
@@ -539,6 +560,7 @@ local function RenderTile(tile, slot)
 		end
 	end
 	tile.count:SetText(item.count > 1 and item.count or "")
+	tile.best:SetShown(item.best == "sell")
 	tile.stock:SetText(item.source == "buy" and item.numAvailable > 0 and item.numAvailable or "")
 	local price = ""
 	if ns.db.tilePrices or list then
@@ -653,7 +675,6 @@ function window:Refresh()
 
 	items = READERS[tab]()
 	visible = tab == "buyback" and items or Layout.Sort(Layout.Filter(items, ns.db), ns.db.sort)
-	empty:SetShown(#visible == 0)
 	if #visible < #items then
 		empty:SetText("Your filters hide everything here.")
 	end
@@ -662,6 +683,7 @@ function window:Refresh()
 	else
 		groups = Layout.Group(visible)
 	end
+	best = tab == "sell" and ns.Profiteer:Best(items) or nil
 	side = SideRows()
 	local stillThere
 	for i, info in ipairs(side) do
@@ -785,6 +807,8 @@ function window:ActivateSide(i)
 	FocusSide(i)
 	if side[i].action then
 		side[i].action()
+	elseif side[i].key == "best" and best.now > 0 then
+		ns.Profiteer:AskSell()
 	elseif slots[1] then
 		FocusSlot(slots[1])
 	end
@@ -850,7 +874,9 @@ function ns:AskRepair()
 end
 
 local function Activate(item)
-	if item.source == "sell" then
+	if category == "best" then
+		ns.Profiteer:Toggle(item)
+	elseif item.source == "sell" then
 		Sell(item)
 	elseif item.source == "buyback" then
 		Items.BuyBack(item)
@@ -914,6 +940,8 @@ function window:OnButton(key, isRepeat)
 		ns.Options:Open("filter")
 	elseif key == "Y" then
 		ns:AskRepair()
+	elseif key == "X" and category == "best" then
+		ns.Profiteer:AskSell()
 	elseif key == "X" and tab == "sell" then
 		ns:AskSellJunk()
 	elseif key == "X" and item and item.source == "buy" then
@@ -961,16 +989,24 @@ ns.Hints.default = function()
 	end
 	local item = ns:GetFocusedItem()
 	if zone == "side" then
-		list[1] = { "A", side[sideRow] and side[sideRow].action and (side[sideRow].verb or "Open") or "Choose" }
+		local row = side[sideRow]
+		local sells = row and row.key == "best" and best.now > 0
+		list[1] = { "A", sells and "Sell all" or row and row.action and (row.verb or "Open") or "Choose" }
 	elseif item then
-		if tab == "buy" then
+		if category == "best" then
+			list[1] = { "A", item.best == "sell" and "Keep this" or "Sell this too", click = "LEFT" }
+		elseif tab == "buy" then
 			list[1] = { "A", "Buy...", click = "LEFT" }
 			list[2] = { "X", item.count > 1 and "Buy " .. item.count or "Buy 1", click = "RIGHT" }
 		else
 			list[1] = { "A", tab == "sell" and "Sell" or "Buy back", click = "LEFT" }
 		end
 	end
-	if tab == "sell" and select(2, Items.JunkTotal(items)) > 0 then
+	if category == "best" then
+		if best.now > 0 and zone == "grid" then
+			list[#list + 1] = { "X", "Sell all" }
+		end
+	elseif tab == "sell" and select(2, Items.JunkTotal(items)) > 0 then
 		list[#list + 1] = { "X", "Sell junk" }
 	end
 	if (Items.Repair() or 0) > 0 then

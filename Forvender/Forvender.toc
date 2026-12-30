@@ -2,11 +2,11 @@
 ## Title: Forvender
 ## Notes: A controller-friendly vendor window. Tiles instead of a list, an item panel and bulk buying.
 ## Author: Axios Moirai
-## Version: 0.8.0
+## Version: 0.9.0
 ## SavedVariables: ForvenderDB, ForvenderAtlas
 ## SavedVariablesPerCharacter: ForvenderLog
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02
-## OptionalDeps: ControllerForever, ControllerForever_WindowSkins
+## OptionalDeps: ControllerForever, ControllerForever_WindowSkins, ForeverProfiteer
 ## Category: Bags & Inventory
 
 Core.lua
@@ -25,6 +25,7 @@ Bags.lua
 Window.lua
 Options.lua
 Modules\Others.lua
+Modules\Profiteer.lua
 Modules\TabKit.lua
 Modules\Service.lua
 Modules\Junk.lua

@@ -53,6 +53,14 @@ Keys: UP DOWN LEFT RIGHT A B X Y LB RB LT RT RS LS (sticks pressed) MENU.
 LT and RT mean "change tab", LB and RB "change category"; Input and the glyphs translate to the real buttons
 (ns.db.bumpers). MENU opens Options from every tab, LS opens sort and filter on Buy and Sell. D-pad repeats while held (isRepeat = true).
 
+## Forever Profiteer (Modules/Profiteer.lua)
+- We call its running functions through its global table `ForeverProfiteer`: Selling:VendorBestList, SellAllVendorBest,
+  Stacks and vbSkip (its ticks for this session), Analyzer:Rows, Merchant:BuyListSupplies and SellList. Nothing of it is copied, and its
+  settings and folder are never written to. If one of these is missing, or fails, its own buttons come back.
+- Its button frame has no name; we learn it from a hook on Widgets.PlaceBeside. While our window is open it sits in a
+  hidden parent, so the addon still counts it as shown and keeps its texts up to date. Never move or scale it: its place is saved.
+- item.best is "sell" or "keep" for items on its list, else nil. `tests/profiteer.lua` runs against a stand-in.
+
 ## Look
 - ns.Theme:Get(name) -> r, g, b, a. Names: bg, panel, border, accent, text, dim, good, bad, focus
 - ns.UI.Text(parent, size, colorName) -> FontString that follows the theme

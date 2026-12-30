@@ -27,6 +27,8 @@ just as well.
   Controller Forever if you use that.
 - **Automation, if you want it.** Open your bags, sell junk, repair. Where another addon already does the job, Forvender
   leaves it alone and tells you which addon it is.
+- **Forever Profiteer, built in.** If you use that addon, what it finds best to sell to a vendor is a category on the Sell
+  tab, sold with one button, instead of a button floating beside the window.
 
 ![The list](docs/images/list.png)
 
@@ -40,7 +42,7 @@ Copy the `Forvender` folder into `World of Warcraft\_forever_\Interface\AddOns` 
 | --- | --- |
 | D-pad | Move between items. Left from the first column goes to the categories, Repair and Options |
 | A (Cross) | Buy, with a quantity picker; sell; buy back |
-| X (Square) | Buy one, or sell all junk on the Sell tab |
+| X (Square) | Buy one, or sell all junk on the Sell tab (in Vendor-best, everything it lists) |
 | Y (Triangle) | Repair |
 | B (Circle) | Back, close |
 | Bumpers | Previous or next tab |
@@ -88,15 +90,17 @@ They need Lua 5.1, and Python 3 with `lupa` for one of them. `tools/preview.py` 
 
 ## Credits
 
-Two addons inspired Forvender, and both are worth a look:
+These addons are worth a look. The first two inspired Forvender, and the third works together with it:
 
 - [Controller Forever](https://www.curseforge.com/wow/addons/controllerforever) makes the whole game feel at home on a
   controller. Forvender's console look started there, and its "Mirror Controller Forever" theme follows the look you set in
   that addon.
 - [KelaVendor](https://www.curseforge.com/wow/addons/kelavendor) showed how much more a vendor window can do, such as repairs,
   junk, a history and a log of the vendors you have visited.
+- [Forever Profiteer](https://foreverprofiteer.com) knows what your items are worth. The Vendor-best category is its list, and
+  that addon does the selling.
 
-Thank you to the authors of both. Forvender is a separate fan project: it is not made or endorsed by them or by Blizzard
+Thank you to the authors of all three. Forvender is a separate fan project: it is not made or endorsed by them or by Blizzard
 Entertainment, and contains no code or art from any of them.
 
 ## License
