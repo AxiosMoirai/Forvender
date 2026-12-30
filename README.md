@@ -80,3 +80,7 @@ They need Lua 5.1, and Python 3 with `lupa` for one of them. `tools/preview.py` 
 
 Forvender is a fan project. It is not made or endorsed by Blizzard Entertainment or by the authors of Controller Forever or
 KelaVendor, and contains no code or art from them.
+
+## License
+
+[MIT](LICENSE): use, change and share it as you like, as long as the copyright notice stays with it.
