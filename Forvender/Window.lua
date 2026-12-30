@@ -178,6 +178,7 @@ local function Overlay(cover)
 end
 window.pickerSlot = Overlay(1)
 window.optionsSlot = Overlay(1)
+window.previewSlot = Overlay(1)
 window.confirmSlot = Overlay(0.7)
 window.optionsSlot:ClearAllPoints() -- the options cover the categories too, and open from every tab
 window.optionsSlot:SetPoint("TOPLEFT", MARGIN, -AREA_Y)
@@ -503,6 +504,7 @@ local function Tile(i)
 	tile.best:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
 	tile.best:SetSize(14, 14)
 	tile.best:SetPoint("TOPLEFT", tile.icon, 2, -2)
+	tile.star = ns.Favorites:Star(tile, tile.icon)
 	tile.price = UI.Text(tile, 13, "text")
 	tile.name = UI.Text(tile, 15, "text") -- name and kind only show in the list view
 	tile.name:SetPoint("TOPLEFT", LINE_HEIGHT + 6, -4)
@@ -521,7 +523,9 @@ local function Tile(i)
 	end)
 	tile:SetScript("OnClick", function(self, button)
 		FocusSlot(self.slot)
-		if IsModifiedClick() and self.slot.item.link and HandleModifiedItemClick(self.slot.item.link) then
+		if IsModifiedClick("DRESSUP") and ns.Preview:Open(self.slot.item) then
+			return
+		elseif IsModifiedClick() and self.slot.item.link and HandleModifiedItemClick(self.slot.item.link) then
 			return
 		end
 		window:OnButton(button == "RightButton" and self.slot.item.source == "buy" and "X" or "A", false)
@@ -561,6 +565,7 @@ local function RenderTile(tile, slot)
 	end
 	tile.count:SetText(item.count > 1 and item.count or "")
 	tile.best:SetShown(item.best == "sell")
+	tile.star:SetShown(item.source == "sell" and ns.Favorites:Is(item.itemID) == true)
 	tile.stock:SetText(item.source == "buy" and item.numAvailable > 0 and item.numAvailable or "")
 	local price = ""
 	if ns.db.tilePrices or list then
@@ -713,6 +718,7 @@ end
 local function CloseOverlays()
 	ns.BulkBuy:Close()
 	ns.Options:Close()
+	ns.Preview:Close()
 	ns.Confirm:Close()
 end
 
@@ -827,7 +833,13 @@ end
 
 local function Sell(item)
 	local warn
-	if Items.IsRefundable(item) then
+	local favorite = ns.Favorites:Is(item.itemID)
+	if favorite then
+		ns.Favorites:Explain(item)
+		return
+	elseif favorite == nil then
+		warn = "Controller Forever's favorites can't be read right now, so this could be one."
+	elseif Items.IsRefundable(item) then
 		warn = "You can still get a refund for this. Selling it gives up the refund."
 	elseif item.quality and item.quality >= Items.CONFIRM_QUALITY then
 		warn = "This is a valuable item."
@@ -1014,7 +1026,7 @@ ns.Hints.default = function()
 	end
 	list[#list + 1] = { "LB", "" }
 	list[#list + 1] = { "RB", "Category" }
-	list[#list + 1] = { "LS", "View and sort" }
+	list[#list + 1] = { "LS", item and ns.Preview:Can(item) and "Preview, sort" or "View and sort" }
 	AddCompareHint(list)
 	AddBagsHint(list)
 	list[#list + 1] = { "MENU", "Options" }

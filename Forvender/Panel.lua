@@ -249,6 +249,9 @@ local function Status(item)
 		end
 		return "Available to buy", "good"
 	elseif item.source == "sell" then
+		if ns.Favorites:Is(item.itemID) then
+			return "Favorite, never sold", "good"
+		end
 		return "In your bags", "dim"
 	elseif item.source == "equipped" then
 		return "Equipped", "dim"

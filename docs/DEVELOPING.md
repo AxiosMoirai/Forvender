@@ -53,6 +53,21 @@ Keys: UP DOWN LEFT RIGHT A B X Y LB RB LT RT RS LS (sticks pressed) MENU.
 LT and RT mean "change tab", LB and RB "change category"; Input and the glyphs translate to the real buttons
 (ns.db.bumpers). MENU opens Options from every tab, LS opens sort and filter on Buy and Sell. D-pad repeats while held (isRepeat = true).
 
+## Preview (Modules/Preview.lua)
+- A DressUpModel of our own in `ns.window.previewSlot`. Don't call DressUpLink or HandleModifiedItemClick for this: they open the game's
+  dressing room, which addon code may not do in the gamepad UI.
+- An Options row with `action` does something at once, and only shows while its `when` returns true.
+
+## Favorites (Modules/Favorites.lua)
+- Controller Forever's `ItemFavorites.isOn(itemID)`, asked each time. `ns.Favorites:Is(id)` is true, false, or nil when that addon runs
+  but can't be read. Bulk selling must use `Keeps(id)`, which also keeps items when in doubt. Items.SellItem refuses favorites.
+- Forever Profiteer sells by itself, so while our window is open it finds favorites in `Selling.vbSkip` and `Selling.SetItems()`, the two
+  lists of what it leaves alone.
+
+## The game's bar of button hints
+- The gamepad UI measures its texts when the bar refreshes. Under our window MerchantFrame is tiny, and texts measured there
+  come out far too wide. Main.lua lets the bar ignore that scale, and hides any bar still wider than the screen.
+
 ## Forever Profiteer (Modules/Profiteer.lua)
 - We call its running functions through its global table `ForeverProfiteer`: Selling:VendorBestList, SellAllVendorBest,
   Stacks and vbSkip (its ticks for this session), Analyzer:Rows, Merchant:BuyListSupplies and SellList. Nothing of it is copied, and its

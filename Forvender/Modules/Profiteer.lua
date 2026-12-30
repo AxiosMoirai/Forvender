@@ -60,12 +60,12 @@ local function Stacks(kind)
 	return list
 end
 
--- Its list of what to sell is its own, but two of our rules hold too: nothing you chose to keep on the Junk tab, and
--- nothing that can still be refunded. Those join the items you took off its list, only while fn runs.
+-- Its list of what to sell is its own, but our rules hold too: no favorites, nothing you chose to keep on the Junk
+-- tab, and nothing that can still be refunded. Those join the items you took off its list, only while fn runs.
 local function WithOurRules(kinds, fn)
 	local keep = {}
 	for _, kind in ipairs(kinds) do
-		keep[kind.id] = ns.db.junkMarks[kind.id] == false or keep[kind.id]
+		keep[kind.id] = ns.db.junkMarks[kind.id] == false or ns.Favorites:Keeps(kind.id) or keep[kind.id]
 		for _, stack in ipairs(Stacks(kind)) do
 			keep[kind.id] = keep[kind.id] or Items.IsRefundable(stack)
 		end
@@ -140,6 +140,9 @@ local function Sell()
 end
 
 function Profiteer:AskSell()
+	if ns.Favorites:StopsBulk() then
+		return
+	end
 	local best = self:Best(Items.Sell())
 	if not best or best.now == 0 then
 		return
@@ -199,6 +202,9 @@ function Profiteer:SideRows(tab)
 			list[#list + 1] = {
 				key = info.key, name = info.name, note = amount, icon = info.icon, verb = info.verb,
 				action = function()
+					if info.key == "selllist" and ns.Favorites:StopsBulk() then
+						return
+					end
 					ns.Confirm:Ask({ title = info.title, text = info.text .. amount, { "A", info.verb, info.run } })
 				end,
 			}
@@ -238,7 +244,7 @@ function Profiteer:Connect()
 	local addon = ForeverProfiteer
 	ready = C_AddOns.IsAddOnLoaded("ForeverProfiteer") and Has(addon, "On") and type(addon.db) == "table"
 		and Has(addon.Analyzer, "Rows") and Has(addon.Widgets, "PlaceBeside")
-		and Has(addon.Selling, "Stacks", "VendorBestList", "SellAllVendorBest") and type(addon.Selling.vbSkip) == "table"
+		and Has(addon.Selling, "SetItems", "Stacks", "VendorBestList", "SellAllVendorBest") and type(addon.Selling.vbSkip) == "table"
 		and Has(addon.Merchant, "BuyListSupplies", "SellList") or false
 	if not ready then
 		return
@@ -250,6 +256,18 @@ function Profiteer:Connect()
 			Place()
 		end
 	end)
+	-- While our window is open, that addon counts favorites among the items it never sells. This covers its sell list and
+	-- the selling it can do by itself. Its two lists are read through these; nothing is written to them.
+	local function Keeps(_, id)
+		return ns.window:IsShown() and ns.Favorites:Keeps(id) or nil
+	end
+	if not getmetatable(addon.Selling.vbSkip) then
+		setmetatable(addon.Selling.vbSkip, { __index = Keeps })
+	end
+	local setItems = addon.Selling.SetItems
+	addon.Selling.SetItems = function(...)
+		return setmetatable(setItems(...), { __index = Keeps })
+	end
 	addon:On("ROWS_READY", Redraw)
 	addon:On("MERCHANT_STATE", Redraw)
 end

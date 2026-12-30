@@ -7,6 +7,7 @@ return function(M)
 	function M.FP(e, ...) for _, fn in ipairs(listeners[e] or {}) do fn(...) end end
 	FP.rows = { 13, 4, 24 } -- item ids whose best use is the vendor
 	function FP.Analyzer:Rows() return FP.rows end
+	function FP.Selling.SetItems() return {} end
 	function FP.Selling:Stacks(id, _, locked)
 		local list = {}
 		for b = 0, 5 do for s = 1, C_Container.GetContainerNumSlots(b) or 0 do local i = C_Container.GetContainerItemInfo(b, s)
@@ -24,7 +25,8 @@ return function(M)
 	end
 	function FP.Selling:SellAllVendorBest(rows, noAsk) M.calls[#M.calls + 1] = "best:" .. tostring(noAsk); for _, s in ipairs((self:VendorBestList(rows))) do C_Container.UseContainerItem(s.bag, s.slot) end end
 	function FP.Merchant:BuyListSupplies() M.calls[#M.calls + 1] = "supplies" end
-	function FP.Merchant:SellList(auto) M.calls[#M.calls + 1] = "selllist:" .. tostring(auto) end
+	function FP.Merchant:SellList(auto) M.calls[#M.calls + 1] = "selllist:" .. tostring(auto); local sets = FP.Selling.SetItems()
+		for _, id in ipairs(FP.marks or {}) do for _, s in ipairs(sets[id] and {} or FP.Selling:Stacks(id)) do C_Container.UseContainerItem(s.bag, s.slot) end end end
 	function FP.Widgets.PlaceBeside() end
 	-- Its buttons, made when the first vendor opens
 	local ev = CreateFrame("Frame"); ev:RegisterEvent("MERCHANT_SHOW"); ev:RegisterEvent("MERCHANT_CLOSED")

@@ -21,6 +21,9 @@ local SETTLE = 1 -- seconds for the last sales to arrive before they are counted
 ---------------------------------------------------------------------------------------------------------------
 
 function Junk:IsJunk(item)
+	if ns.Favorites:Is(item.itemID) then
+		return false
+	end
 	local mark = item.itemID and ns.db.junkMarks[item.itemID]
 	if mark ~= nil then
 		return mark
@@ -55,11 +58,11 @@ local function MarkCount()
 end
 
 -- Junk that can be sold now: the list, how many, and what all of it is worth. An item that can still be
--- refunded is left out, because selling it would throw the refund away.
+-- refunded is left out, because selling it would throw the refund away. So are favorites.
 function Junk:Ready()
 	local list, total = {}, 0
 	for _, item in ipairs(Items.Sell()) do
-		if self:IsJunk(item) and not item.locked and not Items.IsRefundable(item) then
+		if self:IsJunk(item) and not ns.Favorites:Keeps(item.itemID) and not item.locked and not Items.IsRefundable(item) then
 			list[#list + 1] = item
 			total = total + item.price
 		end
@@ -152,6 +155,9 @@ function Junk:Sell(done)
 end
 
 function ns:AskSellJunk()
+	if ns.Favorites:StopsBulk() then
+		return
+	end
 	local list, count = Junk:Ready()
 	if count == 0 or sale then
 		return
@@ -266,6 +272,9 @@ end
 local function Toggle(item)
 	if sale then
 		return
+	elseif ns.Favorites:Is(item.itemID) then
+		ns.Favorites:Explain(item)
+		return
 	end
 	local isJunk = not Junk:IsJunk(item)
 	if isJunk and item.quality and item.quality >= Items.CONFIRM_QUALITY then
@@ -327,7 +336,9 @@ function Junk:Refresh()
 	local _, count, total = self:Ready()
 	ui.count:SetText(count == 1 and "1 item" or count .. " items")
 	ui.count:SetThemeColor(count > 0 and "text" or "dim")
-	ui.worth:SetText(UI.Money(total))
+	local known = ns.Favorites:CanRead()
+	ui.worth:SetText(known and UI.Money(total) or "Favorites unreadable")
+	ui.worth:SetThemeColor(known and "text" or "bad")
 
 	local junk, kept, rest = {}, {}, {}
 	for _, item in ipairs(Items.Sell()) do
@@ -404,7 +415,7 @@ function Junk:Hints()
 			list[1] = { "A", side[sideFocus].hint }
 		end
 	elseif item then
-		list[1] = { "A", self:IsJunk(item) and "Keep this" or "Mark as junk" }
+		list[1] = { "A", ns.Favorites:Is(item.itemID) and "Favorite" or self:IsJunk(item) and "Keep this" or "Mark as junk" }
 	end
 	if side[1] and side[1].enabled and sideFocus ~= 1 then
 		list[#list + 1] = { "X", "Sell junk" }

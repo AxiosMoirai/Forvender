@@ -25,9 +25,48 @@ local function Wanted()
 	return (ns.db.enabled or Stuck()) and not ns.failed
 end
 
+-- In the gamepad UI a bar of button hints hangs under the game's window. The game sizes it by measuring its texts, which
+-- come out far too wide inside a tiny window. So that bar keeps its real size, and is only invisible.
+local bar
+
+local function KeepBarSize(on)
+	local footer = MerchantFrame.footer
+	local legend = on and type(footer) == "table" and footer.inputLegend or bar
+	if legend then
+		legend:SetIgnoreParentScale(on)
+		legend:SetScale(on and MerchantFrame:GetEffectiveScale() or 1)
+		bar = on and legend or nil
+	end
+end
+
+-- A bar that was measured wrong all the same (the game has another one, for when the bags have the controller) stays
+-- out of sight until the game measures it again, which it does with the next move.
+local wide, watched = {}, 0
+local barWatch = CreateFrame("Frame")
+barWatch:Hide()
+barWatch:SetScript("OnUpdate", function(self, elapsed)
+	watched = watched + elapsed
+	for _, child in ipairs({ MerchantFrame:GetChildren() }) do
+		if type(child.promptContainerFrame) == "table" and child:GetWidth() > UIParent:GetWidth() then
+			wide[child] = true
+			child:SetAlpha(0)
+		end
+	end
+	for legend in pairs(wide) do
+		if legend:GetWidth() <= UIParent:GetWidth() then
+			wide[legend] = nil
+			legend:SetAlpha(1)
+		end
+	end
+	if watched > 1 and not next(wide) then
+		self:Hide()
+	end
+end)
+
 local function Cover()
 	if MerchantFrame:GetScale() > TINY * 2 then
 		ns.gameScale = MerchantFrame:GetScale()
+		KeepBarSize(true)
 		MerchantFrame:SetScale(TINY) -- so small that the mouse can't touch it either
 	end
 	if MerchantFrame:GetAlpha() > 0 then
@@ -40,6 +79,10 @@ local function Uncover()
 		MerchantFrame:SetScale(ns.gameScale)
 		MerchantFrame:SetAlpha(1)
 		ns.gameScale = nil
+		KeepBarSize(false)
+		watched = 0
+		barWatch:Show()
+		barWatch:GetScript("OnUpdate")(barWatch, 0) -- before this frame is drawn
 	end
 end
 
