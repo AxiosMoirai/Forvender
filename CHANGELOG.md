@@ -2,6 +2,13 @@
 
 All dates are 2026.
 
+## 0.17.0 (December 30)
+
+- Sorted by type, armor now goes by where you wear it, from head to feet, then cloaks and jewelry, shields, shirts. The Armor
+  category has a heading for each place. In one place, cloth, leather, mail and plate stay together.
+- New category "Sets": armor that belongs together, each set under its name. That is the game's own sets, and pieces with
+  matching names, such as Thick Cloth. It is there when the vendor, or your bags on the Sell tab, have a set.
+
 ## 0.16.0 (December 30)
 
 - A small window: Options > Look > "Layout: Simple". It has everything the full one has, and every button does the same.

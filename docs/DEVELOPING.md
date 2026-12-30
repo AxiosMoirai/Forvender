@@ -152,5 +152,9 @@ By type, weapons follow HANDS in Layout.lua (weapon subclass ids, not names). Bu
 column becomes a list over the tiles (`drawer`), and the hints take two lines. The pictures come from tools/make_tabs.py; a new tab
 needs a place in PICTURES. tests/simple.lua checks that nothing sticks out or overlaps. Preview it with LAYOUT=simple.
 
+## Armor and sets: WORN in Layout.lua gives the order and headings of armor by equipLoc. Layout.Sets finds the sets: by item.setID, or by
+the first words of the names, with limits that keep unrelated items apart (material, three places, level). A set's items are also in
+their own category, so "sets" is not part of All. tests/sets.lua.
+
 ## Options can be open without a vendor (ns.Options:Toggle). Then ns.window is hidden: ns.window:Refresh does nothing, and
 an option's onChange must not need a vendor. Mark rows that only make sense at a vendor with atVendor = true.

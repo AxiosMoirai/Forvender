@@ -26,6 +26,7 @@ local function Describe(item, selling)
 	end
 	if item.itemID then
 		Items.waiting[item.itemID] = not GetInfo(item.itemID) or nil
+		item.setID = select(16, GetInfo(item.itemID))
 	end
 	item.classID, item.subclassID = classID or 99, subclassID or 0
 	item.kind, item.level = Items.Kind(item)
@@ -103,6 +104,11 @@ function Items.Buyback()
 		end
 	end
 	return list
+end
+
+function Items.SetName(id)
+	local ok, name = pcall(C_Item.GetItemSetInfo, id)
+	return ok and name or nil
 end
 
 -- What an item is, as in "Two-Handed Swords", and its item level if it is something you wear.
