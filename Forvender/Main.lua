@@ -15,8 +15,14 @@ local window = ns.window
 local route
 local TINY = 0.001
 
+-- On the "instead" route the game's window can't come back in the gamepad UI before a /reload: our code would have
+-- to open it, and the bags with it.
+local function Stuck()
+	return route == "instead" and ns.Input:IsGamepadUI()
+end
+
 local function Wanted()
-	return ns.db.enabled and not ns.failed
+	return (ns.db.enabled or Stuck()) and not ns.failed
 end
 
 local function Cover()
@@ -85,6 +91,7 @@ end
 
 local function HideInstead()
 	window:Hide()
+	Uncover()
 	if MerchantFrame:IsShown() then
 		MerchantFrame_MerchantClosed()
 	end
@@ -102,7 +109,52 @@ function ns:GameOpensBags()
 	return route == "over"
 end
 
+---------------------------------------------------------------------------------------------------------------
+-- Going back and forth between the two windows, also in the middle of a visit
+---------------------------------------------------------------------------------------------------------------
+
+local back -- the button on the game's window that brings ours back
+
+-- It stands on the top edge of the game's window, above the filter. There the D-pad finds it by itself: up from
+-- the filter or the first items. The game does not start on it, because it is not at the left.
+local function MakeBackButton()
+	back = CreateFrame("Button", "ForvenderBackButton", MerchantFrame, "UIPanelButtonTemplate")
+	back:SetSize(120, 24)
+	back:SetPoint("BOTTOMRIGHT", MerchantFrame, "TOPRIGHT", -11, 0)
+	back:SetText("Forvender")
+	back:SetScript("OnClick", function() ns:SetEnabled(true) end)
+	back:SetShown(not ns.db.enabled)
+end
+
+-- Which window vendors use from now on. It is remembered. Returns true if that has to wait for a /reload.
+function ns:SetEnabled(on)
+	self.db.enabled = on
+	if back then
+		back:SetShown(not on)
+	end
+	if on then
+		if route and MerchantFrame:IsShown() and not window:IsShown() then
+			GameShown()
+		end
+	elseif Stuck() then
+		if window:IsShown() then
+			self:Print("opened vendors itself, because \"Open bags with the vendor\" is off. Type /reload to get the game's window.")
+		end
+		return true
+	elseif window:IsShown() then
+		self.switching = true -- the visit goes on
+		window:Hide()
+		self.switching = nil
+		if MerchantFrame:IsShown() then
+			Uncover()
+		else
+			MerchantFrame_MerchantShow() -- the "instead" route, and not the gamepad UI
+		end
+	end
+end
+
 local function ChooseRoute()
+	MakeBackButton()
 	if ns.db.enabled and not ns.Options:Value("openBags") then
 		GoInstead()
 	else
@@ -257,8 +309,9 @@ SLASH_FORVENDER1 = "/forvender"
 SlashCmdList.FORVENDER = function(text)
 	text = strtrim(text or ""):lower()
 	if text == "off" or text == "on" then
-		ns.db.enabled = text == "on"
-		ns:Print(text == "on" and "is on. Talk to a vendor to see it." or "is off. Vendors use the game's own window. /forvender on brings it back.")
+		local wait = ns:SetEnabled(text == "on")
+		ns:Print(text == "on" and "is on. Vendors open in Forvender."
+			or "is off. Vendors use the game's own window" .. (wait and " after a /reload" or "") .. ". /forvender on, or the button on that window, brings it back.")
 	elseif text == "reset" then
 		ns.db.point, ns.db.scale = nil, 1
 		if window:IsShown() then

@@ -97,7 +97,10 @@ ns.Input:IsGamepadUI() is the game's setting, ns.Input:UsesPad() says which hint
 ## List view: ns.db.view is "grid" or "list". Set at the top of the LS menu (Options, "View and sort"). RS only shows or hides the comparison.
 
 ## Groups under headings: UI.Paginate(groups, metrics, note) puts small groups side by side (Layout.Paginate does the work and is
-pure). A header has x and y, and a line can have empty columns, so use Layout.Move for the D-pad instead of counting.
+pure). Groups with the same `section` stand under a heading of their own (weapons by type). A header has x and y, and a line can have empty columns, so use Layout.Move for the D-pad instead of counting.
+
+## Two windows: ns:SetEnabled(true or false) switches between ours and the game's, also during a visit (Main.lua). Don't write
+ns.db.enabled yourself. The game's window gets our button as a child; the D-pad finds it by its place, so mind that when moving it.
 
 ## Sorting and filters: Layout.Sort and Layout.Filter (pure). item.kind, item.level, item.classID, item.subclassID are set on
 every item from Items.lua. ns.db.sort is remembered; the filters are cleared for each vendor.

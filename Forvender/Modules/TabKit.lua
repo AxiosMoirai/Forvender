@@ -67,7 +67,7 @@ end
 -- Grid
 ---------------------------------------------------------------------------------------------------------------
 
-local TILE, HEADER, CELL_HEIGHT = 54, 22, 78
+local TILE, CELL_HEIGHT = 54, 78
 
 local function PageNote(at, count)
 	return count > 1 and ("Page %d of %d"):format(at, count) or ""
@@ -152,17 +152,7 @@ function Kit.Grid(parent, width, height, on)
 			tiles[i].slot = nil
 		end
 		local list = self.pages[self.page] and #self.slots > 0 and self.pages[self.page].headers or {}
-		for i, info in ipairs(list) do
-			local header = headers[i] or UI.Text(parent, 15, "accent")
-			headers[i] = header
-			header:ClearAllPoints()
-			header:SetPoint("TOPLEFT", info.x + 6, -info.y - 4)
-			header:SetText(UI.Heading(info))
-			header:Show()
-		end
-		for i = #list + 1, #headers do
-			headers[i]:Hide()
-		end
+		UI.DrawHeadings(parent, headers, list)
 		self.pageText:SetText(PageNote(self.page, #self.pages))
 	end
 
@@ -177,7 +167,7 @@ function Kit.Grid(parent, width, height, on)
 			end
 		end
 		self.pages, self.slots = UI.Paginate(filled, {
-			columns = columns, cellWidth = cellWidth, height = height, header = HEADER, cellHeight = CELL_HEIGHT,
+			columns = columns, cellWidth = cellWidth, height = height, snap = 2, cellHeight = CELL_HEIGHT,
 		}, function(count) return PageNote(count, count) end)
 		self.focus = nil
 		for _, slot in ipairs(self.slots) do

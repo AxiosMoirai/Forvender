@@ -355,6 +355,10 @@ local function SideRows()
 		}
 	end
 	list[#list + 1] = {
+		key = "game", name = "WoW window", action = function() ns:SetEnabled(false) end, verb = "Switch",
+		icon = "Interface\\Icons\\INV_Misc_Book_09",
+	}
+	list[#list + 1] = {
 		key = "options", name = "Options", action = function() ns.Options:Open() end,
 		icon = "Interface\\Icons\\INV_Misc_Gear_01",
 	}
@@ -378,7 +382,7 @@ local function SelectCategory(key)
 	local shown = {}
 	for _, group in ipairs(groups) do
 		if (key == "weapons" or key == "armor") and group.key == key and ns.db.sort == "type" then
-			shown = Layout.ByKind(group) -- a heading for each type of weapon and armor
+			shown = key == "weapons" and Layout.ByHandAndType(group) or Layout.ByKind(group)
 		elseif key == "all" and group.key == "weapons" and ns.db.sort == "type" then
 			for _, hand in ipairs(Layout.ByHand(group)) do
 				shown[#shown + 1] = hand
@@ -390,7 +394,7 @@ local function SelectCategory(key)
 	local list = ns.db.view == "list"
 	local columns = list and 2 or 8
 	pages, slots = UI.Paginate(shown, {
-		columns = columns, cellWidth = AREA_WIDTH / columns, height = areaHeight, header = 22, gap = 6,
+		columns = columns, cellWidth = AREA_WIDTH / columns, height = areaHeight, snap = list and 1 or 2,
 		cellHeight = list and LINE_HEIGHT + 4 or ns.db.tilePrices and 78 or 62,
 	}, function(count) return PageNote(count, count) end)
 end
@@ -580,17 +584,7 @@ function Render()
 	end
 
 	local list = pages[page] and pages[page].headers or {}
-	for i, info in ipairs(list) do
-		local header = headers[i] or UI.Text(area, 15, "accent")
-		headers[i] = header
-		header:ClearAllPoints()
-		header:SetPoint("TOPLEFT", info.x + 6, -info.y - 4)
-		header:SetText(UI.Heading(info))
-		header:Show()
-	end
-	for i = #list + 1, #headers do
-		headers[i]:Hide()
-	end
+	UI.DrawHeadings(area, headers, list)
 
 	pageText:SetText(PageNote(page, #pages))
 	RenderSide()
@@ -967,7 +961,7 @@ ns.Hints.default = function()
 	end
 	local item = ns:GetFocusedItem()
 	if zone == "side" then
-		list[1] = { "A", side[sideRow] and side[sideRow].action and "Open" or "Choose" }
+		list[1] = { "A", side[sideRow] and side[sideRow].action and (side[sideRow].verb or "Open") or "Choose" }
 	elseif item then
 		if tab == "buy" then
 			list[1] = { "A", "Buy...", click = "LEFT" }
@@ -1074,7 +1068,7 @@ window:HookScript("OnHide", function(self)
 	ns.Input:Pop(self)
 	VendorTooltipDock:Hide()
 	PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE)
-	if not ns.failed then -- after a failure the game's window takes over this same visit
+	if not ns.failed and not ns.switching then -- else the game's window takes over this same visit
 		CloseMerchant() -- tells the server; harmless when the vendor closed first
 	end
 	ns:Fire("WINDOW_HIDDEN")
