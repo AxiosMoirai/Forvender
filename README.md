@@ -8,6 +8,8 @@ just as well.
 > by Axios Moirai. If something doesn't work, please [open an issue](https://github.com/AxiosMoirai/Forvender/issues) and
 > say what happened.
 
+**[Download the latest version](https://github.com/AxiosMoirai/Forvender/releases/latest)** · [How to install](#install)
+
 ![The Buy tab, with item tiles and the item panel](docs/images/grid.png)
 
 ## What it does
@@ -54,7 +56,13 @@ Click a picture to see it at full size.
 
 ## Install
 
-Copy the `Forvender` folder into `World of Warcraft\_forever_\Interface\AddOns` and restart the game.
+1. Download `Forvender-<version>.zip` from the [latest release](https://github.com/AxiosMoirai/Forvender/releases/latest). You
+   don't need the "Source code" files there.
+2. Close the game.
+3. Unpack the zip into `World of Warcraft\_forever_\Interface\AddOns`. You should end up with `AddOns\Forvender\Forvender.toc`.
+4. Start the game and visit a vendor.
+
+To update, delete the old `Forvender` folder in `AddOns` first, then do the same again. Your settings are kept.
 
 ## Controls
 
