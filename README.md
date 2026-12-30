@@ -8,9 +8,7 @@ just as well.
 > by Axios Moirai. If something doesn't work, please [open an issue](https://github.com/AxiosMoirai/Forvender/issues) and
 > say what happened.
 
-![The Buy tab with item tiles and the item panel](docs/images/grid.png)
-
-*The pictures here are drawn by the preview tool, with stand-ins for the game's item and button icons.*
+![The Buy tab, with item tiles and the item panel](docs/images/grid.png)
 
 ## What it does
 
@@ -34,7 +32,24 @@ just as well.
 - **Forever Profiteer, built in.** If you use that addon, the items it says are better sold to a vendor than
   at the auction house are a category on the Sell tab, sold with one button, instead of a button floating beside the window.
 
-![The list](docs/images/list.png)
+## Pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/list.png"><img src="docs/images/list.png" alt="The list view"></a><br><b>List.</b> The same items with names, kinds and item levels.</td>
+<td width="50%" valign="top"><a href="docs/images/compare.png"><img src="docs/images/compare.png" alt="A mace with the tooltip of the worn staff beside the window"></a><br><b>Compare.</b> What you wear shows beside the window, never over it.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/preview.png"><img src="docs/images/preview.png" alt="A vest previewed on a character"></a><br><b>Preview.</b> See gear on your character before you buy it.</td>
+<td width="50%" valign="top"><a href="docs/images/amount.png"><img src="docs/images/amount.png" alt="Buying 640 apples at once"></a><br><b>Bulk buying.</b> 640 apples in one go, 20 at a time.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/vendor-log.png"><img src="docs/images/vendor-log.png" alt="The Vendor Log tab"></a><br><b>Vendor Log.</b> The vendors you have visited, and what they sell.</td>
+<td width="50%" valign="top"><a href="docs/images/vendor-best.png"><img src="docs/images/vendor-best.png" alt="The Vendor-best category on the Sell tab"></a><br><b>Vendor-best.</b> Items that Forever Profiteer says are better sold to a vendor than auctioned.</td>
+</tr>
+</table>
+
+Click a picture to see it at full size.
 
 ## Install
 
@@ -67,7 +82,7 @@ playing.
 
 ## Options
 
-![Options](docs/images/options.png)
+![Options, on the Automation page](docs/images/options.png)
 
 Open them at a vendor, or anywhere with the coin button at the minimap, the game's list of addons there, `/forvender`, or
 `/fv` if no other addon uses that. They close when a fight starts, because you need the controller then.
@@ -98,6 +113,10 @@ You don't need any of these. They only matter while they are installed and turne
 | Polestar | If it sells junk or repairs for you, Forvender leaves that to it |
 | KelaVendor | Replaces the same window, so Forvender steps aside while it is on |
 
+![Forvender with the Mirror Controller Forever theme](docs/images/mirror.png)
+
+*The "Mirror Controller Forever" theme, here with that addon set to class colors.*
+
 Controller Forever and Forever Profiteer can sell junk and repair for you too, and Forvender leaves that to them as well. It
 also notices when any other addon does either of those as a vendor opens. Options shows which addon it is, and you can still
 turn Forvender's own on.
@@ -127,8 +146,9 @@ These addons are worth a look. The first two inspired Forvender, and the third w
   that addon does the selling.
 
 Thank you to the authors of all three. Forvender is a separate fan project: it is not made or endorsed by them or by Blizzard
-Entertainment, and contains no code or art from any of them.
+Entertainment, and the addon contains no code or art from any of them.
 
 ## License
 
-[MIT](LICENSE): use, change and share it as you like, as long as the copyright notice stays with it.
+[MIT](LICENSE): use, change and share it as you like, as long as the copyright notice stays with it. The screenshots show
+Blizzard's art, which this license does not cover.
