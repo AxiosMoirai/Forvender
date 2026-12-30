@@ -155,6 +155,8 @@ needs a place in PICTURES. tests/simple.lua checks that nothing sticks out or ov
 ## Armor and sets: WORN in Layout.lua gives the order and headings of armor by equipLoc. Layout.Sets finds the sets: by item.setID, or by
 the first words of the names, with limits that keep unrelated items apart (material, three places, level). A set's items are also in
 their own category, so "sets" is not part of All. tests/sets.lua.
+Where everything is one kind (`only` in Window.lua) there is no All row; `wasAll` brings it back when a second kind turns up. Headings by
+place and weapon type are left out of All on purpose: they fill it with near-empty rows.
 
 ## Options can be open without a vendor (ns.Options:Toggle). Then ns.window is hidden: ns.window:Refresh does nothing, and
 an option's onChange must not need a vendor. Mark rows that only make sense at a vendor with atVendor = true.

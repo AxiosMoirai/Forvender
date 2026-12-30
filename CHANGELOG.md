@@ -2,6 +2,11 @@
 
 All dates are 2026.
 
+## 0.17.1 (December 30)
+
+- Where everything is one kind of thing, such as at a vendor who only sells armor, there is no "All" anymore. That one category
+  opens, with its headings. The same goes for your own things on the Sell tab.
+
 ## 0.17.0 (December 30)
 
 - Sorted by type, armor now goes by where you wear it, from head to feet, then cloaks and jewelry, shields, shirts. The Armor

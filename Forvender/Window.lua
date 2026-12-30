@@ -39,6 +39,8 @@ local tab = "buy" -- key of the open tab
 local custom -- the open tab, when it belongs to another file
 local customItem, customOwner -- what that tab has focused, and the frame a tooltip docks to
 local category = "all"
+local only -- the category that holds everything here: then there is no "All", and that one opens
+local wasAll -- it stands in for "All", which comes back when a second kind of item does
 local zone = "grid" -- what the D-pad moves in: "grid" or "side"
 local items, groups, pages, slots = {}, {}, {}, {}
 local visible = {} -- the items the filters let through, sorted
@@ -479,11 +481,28 @@ end
 -- Category column
 ---------------------------------------------------------------------------------------------------------------
 
+-- What everything here is, if it is all one kind. What you can still return is that besides being a kind.
+local function OnlyKind()
+	local found
+	for _, group in ipairs(groups) do
+		if group.key ~= "refund" then
+			if found then
+				return nil
+			end
+			found = group.key
+		end
+	end
+	return found or groups[1] and groups[1].key
+end
+
 -- "All", the categories that have items, then the actions at the bottom.
 local function SideRows()
-	local list = { { key = "all", name = "All", count = #visible, icon = "Interface\\Icons\\INV_Misc_Coin_02" } }
+	local list = {}
+	if not only then
+		list[1] = { key = "all", name = "All", count = #visible, icon = "Interface\\Icons\\INV_Misc_Coin_02" }
+	end
 	if best then
-		list[2] = { key = "best", name = "Vendor-best", count = best.stacks, icon = "Interface\\Icons\\INV_Misc_Coin_01" }
+		list[#list + 1] = { key = "best", name = "Vendor-best", count = best.stacks, icon = "Interface\\Icons\\INV_Misc_Coin_01" }
 	end
 	for _, group in ipairs(groups) do
 		list[#list + 1] = { key = group.key, name = group.name, count = #group.items, icon = group.icon }
@@ -949,6 +968,13 @@ function window:Refresh()
 		end
 	end
 	best = tab == "sell" and ns.Profiteer:Best(items) or nil
+	only = OnlyKind()
+	if category == "all" and only then
+		category, wasAll = only, true
+	elseif wasAll and not only then
+		category = "all"
+	end
+	wasAll = wasAll and only ~= nil
 	side = SideRows()
 	local stillThere
 	for i, info in ipairs(side) do
@@ -958,7 +984,17 @@ function window:Refresh()
 		end
 	end
 	sideRow = math.min(sideRow, #side)
+	if not stillThere and only then
+		category, wasAll, stillThere = only, true, true
+	end
 	SelectCategory(stillThere and category or "all")
+	if side[sideRow].key ~= oldSide and not side[sideRow].action then -- the row it was on is gone
+		for i, info in ipairs(side) do
+			if info.key == category then
+				sideRow = i
+			end
+		end
+	end
 
 	focus = nil
 	for _, slot in ipairs(slots) do
@@ -994,7 +1030,7 @@ local function OpenTab(key)
 		end
 	end
 	tab, custom, customItem, customOwner = key, nil, nil, nil
-	category, zone, focus, sideRow = "all", "grid", nil, 1
+	category, wasAll, zone, focus, sideRow = "all", nil, "grid", nil, 1
 	drawer.pulled = nil
 	ns.db.kind = "all" -- each tab has its own types
 	dirty = nil
@@ -1044,6 +1080,7 @@ local function StepCategory(step)
 			break
 		end
 	end
+	wasAll = nil -- the player's own choice now
 	SelectCategory(side[sideRow].key)
 	FocusSlot(slots[1])
 end
@@ -1056,6 +1093,7 @@ end
 local function FocusSide(i)
 	zone, sideRow = "side", i
 	if not side[i].action then
+		wasAll = nil
 		SelectCategory(side[i].key)
 		focus, page = slots[1], 1
 	end
