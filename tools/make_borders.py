@@ -109,12 +109,22 @@ def druid(c):                                            # three leaves
 
 
 # Edges: 32 units long, y = 0 on the box's edge, the outside is up. What leaves on the right comes back on the left.
-def wrap(e, draw):
-    for shift in (-32, 0, 32): draw(lambda pts, l=.9, s=shift: e.poly([(x + s, y) for x, y in pts], l), lambda x, y, r, l=.9, s=shift: e.disc(x + s, y, r, l), lambda x, y, r, w, l=.9, s=shift: e.ring(x + s, y, r, w, l))
+def wrap(e, draw):                                       # feathers lie on the next one, everything else on the one before
+    for shift in (32, 0, -32) if draw == e_hunter else (-32, 0, 32): draw(lambda pts, l=.9, s=shift: e.poly([(x + s, y) for x, y in pts], l), lambda x, y, r, l=.9, s=shift: e.disc(x + s, y, r, l), lambda x, y, r, w, l=.9, s=shift: e.ring(x + s, y, r, w, l))
 def bar(p, y0, y1, l): p([(-1, y0), (33, y0), (33, y1), (-1, y1)], l)
 def oval(x, y, a, b, n=28): return [(x + a * math.cos(2 * math.pi * i / n), y + b * math.sin(2 * math.pi * i / n)) for i in range(n)]
 def link(p, x, a, b, w, l): p(oval(x, 0, a, b) + [oval(x, 0, a, b)[0]] + [oval(x, 0, a - w, b - w)[0]] + oval(x, 0, a - w, b - w)[::-1], l)
-def feather(p, x, y, d, l=.9): p([(x, y), (x + 1.5 , y + d * 2), (x + 5.5, y + d * 3), (x + 4, y + d * .8)], l)
+
+def feather(p, x, y, n, w, turn=0, a=1, b=.7):
+    """A feather from its quill at (x, y): n long, w half as wide, light above its shaft and darker below."""
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    f = lambda u, v: (x + u * c - v * s, y + u * s + v * c)
+    top = [(.12, .1), (.2, .62), (.36, .95), (.55, 1), (.75, .86), (.9, .5), (1, .05)]
+    edge = lambda side, k=1, o=0: [f(q * n + (o if q > .5 else -o * .3), side * (r * w * k + o)) for q, r in top]
+    p(edge(-1, 1, .75) + edge(1, 1, .75)[::-1], .06)                          # dark rim, so that each lies on the one before
+    p(edge(-1) + [f(n, 0), f(.12 * n, 0)], a); p(edge(1) + [f(n, 0), f(.12 * n, 0)], b)
+    for side, q in ((-1, .5), (1, .4)): p([f(q * n, side * .5), f((q + .16) * n, side * w * 1.1), f((q + .24) * n, side * w * 1.1)], .1)
+    p([f(-.02 * n, -.32), f(.93 * n, -.12), f(.93 * n, .12), f(-.02 * n, .32)], .22 if a > .6 else 1)
 
 def e_forever(p, d, r): bar(p, -2, 2, .55); bar(p, -1.5, .4, .95); [d(x, 0, 1.3, 1) for x in (8, 24)]
 def e_night(p, d, r):
@@ -127,9 +137,8 @@ def e_warrior(p, d, r):
     for x in (0, 16): link(p, x, 5.6, 3.1, 1.5, .95)
     for x in (8, 24): p([(x - 4.6, -.95), (x + 4.6, -.95), (x + 4.6, .95), (x - 4.6, .95)], .66)
 def e_paladin(p, d, r): bar(p, -2.2, 2.2, .85); bar(p, -1.2, 1.2, .35); [p([(x - 3, 0), (x, -2.2), (x + 3, 0), (x, 2.2)], 1) for x in (8, 24)]
-def e_hunter(p, d, r):
-    bar(p, -1.2, 1.2, .45); [p([(x - 1, 1.2), (x + .6, 1.2), (x + 1.6, -1.2), (x, -1.2)], .95) for x in range(0, 33, 3 + 1)]
-    feather(p, 13, -.6, -1, 1); feather(p, 13, .6, 1, .72)
+def e_hunter(p, d, r):                                   # feathers crossing over each other, each tip on the next one
+    for i, x in enumerate((21, 13, 5, -3)): feather(p, x, (1.7, -1.7)[i % 2], 14.5, 2.6, (-13, 13)[i % 2], *((1, .72) if i % 2 else (.8, .55)))
 def e_rogue(p, d, r): [(p([(x - 7.6, 0), (x, -1.7), (x + 7.6, 0)], 1), p([(x - 7.6, 0), (x, 1.7), (x + 7.6, 0)], .55)) for x in (0, 16)]; [d(x, 0, 1, .8) for x in (8, 24)]
 def e_priest(p, d, r): bar(p, -.4, .4, .7); [d(x, 0, q, 1) for x, q in ((0, 1.3), (8, 2.3), (16, 1.3), (24, 1.3))]
 def e_shaman(p, d, r):

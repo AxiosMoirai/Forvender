@@ -2,6 +2,10 @@
 
 All dates are 2026.
 
+## 0.15.1 (December 30)
+
+- The hunter border has woven feathers between its arrows, instead of a cord with arrow shafts.
+
 ## 0.15.0 (December 30)
 
 - The border of the larger boxes is a choice of its own: Options > Look > "Border". Pick any of them with any theme, or "Plain"
