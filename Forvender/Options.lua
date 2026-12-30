@@ -16,6 +16,7 @@ local SECTIONS = {
 	{ key = "items", name = "Items" },
 	{ key = "controls", name = "Controller" },
 	{ key = "auto", name = "Automation" },
+	{ key = "profile", name = "Profile" },
 }
 
 local ON_OFF = { "On", "Off" }
@@ -41,6 +42,18 @@ local function FillGear(row)
 		table.insert(row.values, more[1])
 		table.insert(row.labels, more[2])
 	end
+end
+
+local source -- where "Copy settings from" would copy from
+
+local function FillSources(row)
+	row.values, row.labels = ns.Profile:Sources()
+	for _, key in ipairs(row.values) do
+		if key == source then
+			return
+		end
+	end
+	source = row.values[1]
 end
 
 -- atVendor: only for the vendor you are talking to, so not on show when the options are open on their own.
@@ -84,8 +97,20 @@ local ROWS = {
 	{ section = "auto", key = "openBags", name = "Open bags with the vendor", values = { true, false }, labels = ON_OFF,
 		handled = "bags", off = false,
 		onChange = function() ns.Bags:Switched() end },
+
+	{ section = "profile", name = "This character uses", values = { false, true }, labels = { "Shared settings", "Its own settings" }, changesRows = true,
+		get = function() return ns.Profile:IsOwn() end, set = function(own) ns.Profile:SetOwn(own) end,
+		help = "Its own settings start as they are now, and changes then stay on this character. The Vendor Log and what you marked on the Junk tab are the same for all characters." },
+	-- Left and right only choose. A copies, after a second press.
+	{ section = "profile", name = "Copy settings from", fill = FillSources, verb = "Copy",
+		when = function() return ns.Profile:Sources()[1] ~= nil end,
+		get = function() return source end, set = function(key) source = key end,
+		press = function() ns.Profile:Copy(source) end,
+		ask = "Press again to copy. It replaces the settings this character has now.", done = "Copied. This character has its own settings now.",
+		help = "Lists every character that has its own settings. Copying gives this character its own too." },
 }
 
+local armed, copied -- "Copy" was pressed once, or twice, on the selected row
 local open, section, selected = false, 1, 1 -- selected is a place in `rows`
 local slot -- the frame they are open in: a part of the vendor window, or a window of their own
 local alone -- that window
@@ -137,8 +162,9 @@ local function PageOf(i)
 	return fit, math.floor((i - 1) / fit) * fit
 end
 
-local function OpenSection(i)
-	section, selected, rows = i, 1, {}
+-- at: the row to start on, or nil for the first one.
+local function OpenSection(i, at)
+	section, rows = i, {}
 	for _, row in ipairs(ROWS) do
 		if (row.section or "look") == SECTIONS[i].key and not (row.atVendor and slot ~= ns.window.optionsSlot)
 			and (not row.when or row.when()) then
@@ -148,9 +174,17 @@ local function OpenSection(i)
 			rows[#rows + 1] = row
 		end
 	end
+	selected = math.min(at or 1, #rows)
+	if not at then
+		armed, copied = nil, nil
+	end
 end
 
-local Draw, Change
+local Draw, Change, Press, SetHints
+
+local function Select(i)
+	selected, armed, copied = i, nil, nil
+end
 
 local function Line(n)
 	local line = UI.Panel(root, "panel", "border", "Button")
@@ -167,13 +201,21 @@ local function Line(n)
 	line:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	line:SetScript("OnEnter", function()
 		if not ns.Input:MouseIsResting() then
-			selected = line.row
+			if selected ~= line.row then
+				Select(line.row)
+			end
 			Draw()
 		end
 	end)
 	line:SetScript("OnClick", function(_, button)
-		selected = line.row
-		Change(selected, button == "RightButton" and -1 or 1)
+		if selected ~= line.row then
+			Select(line.row)
+		end
+		if button == "RightButton" then
+			Change(selected, -1)
+		else
+			Press()
+		end
 	end)
 	lines[n] = line
 	return line
@@ -214,9 +256,42 @@ function Draw()
 		local off = Options:Value(row.key) == row.off
 		help:SetText(other .. (off and " already does this, so it is off here. You can still turn it on." or " does this too, so it may happen twice."))
 	else
-		help:SetText(row and row.help or "")
+		help:SetText(row and (armed and row.ask or copied and row.done or row.help) or "")
 	end
-	help:SetThemeColor(other and "accent" or "dim")
+	help:SetThemeColor((other or armed) and "accent" or "dim")
+	SetHints()
+end
+
+-- Everything that follows a change, on this page and behind it.
+local function Changed(row)
+	if not open then
+		return -- the change closed our window
+	end
+	if row.changesRows or row.press then
+		OpenSection(section, selected)
+	end
+	Theme:Apply() -- also redraws the window behind
+	if ns.window:IsShown() then
+		ns.window:Place()
+	else
+		alone:Place()
+	end
+	Draw()
+end
+
+-- A: the next value, or what the row does.
+function Press()
+	local row = rows[selected]
+	if not (row and row.press) then
+		Change(selected, 1)
+	elseif not armed then
+		armed, copied = true, nil
+		Draw()
+	else
+		armed, copied = nil, true
+		row.press()
+		Changed(row)
+	end
 end
 
 function Change(i, step)
@@ -224,6 +299,7 @@ function Change(i, step)
 	if not row then
 		return
 	end
+	armed, copied = nil, nil
 	local current, at = Current(row), 1
 	for v, value in ipairs(row.values) do
 		if value == current then
@@ -246,19 +322,17 @@ function Change(i, step)
 	if row.onChange then
 		row.onChange(new)
 	end
-	Theme:Apply() -- also redraws the window behind
-	if ns.window:IsShown() then
-		ns.window:Place()
-	else
-		alone:Place()
-	end
-	Draw()
+	Changed(row)
 end
 
-local function SetHints()
+function SetHints()
 	local hints = { { "UP", "" }, { "DOWN", "Choose" }, { "LEFT", "" }, { "RIGHT", "Change" }, { "LB", "" }, { "RB", "Section" } }
 	if SECTIONS[section].key == "filter" and slot == ns.window.optionsSlot then
 		hints[#hints + 1] = { "X", "Clear filters" }
+	end
+	local row = rows[selected]
+	if row and row.press then
+		hints[#hints + 1] = { "A", row.verb }
 	end
 	hints[#hints + 1] = { "B", slot == ns.window.optionsSlot and "Back" or "Close" }
 	ns.Hints:Set(hints)
@@ -266,7 +340,6 @@ end
 
 local function ShowSection(i)
 	OpenSection(i)
-	SetHints()
 	Draw()
 end
 
@@ -312,14 +385,16 @@ end
 
 function Options:OnButton(key, isRepeat)
 	if key == "UP" or key == "DOWN" then
-		selected = (selected - 1 + (key == "UP" and -1 or 1)) % #rows + 1
+		Select((selected - 1 + (key == "UP" and -1 or 1)) % #rows + 1)
 		Draw()
 	elseif isRepeat then
 		return
 	elseif key == "LEFT" then
 		Change(selected, -1)
-	elseif key == "RIGHT" or key == "A" then
+	elseif key == "RIGHT" then
 		Change(selected, 1)
+	elseif key == "A" then
+		Press()
 	elseif key == "LB" or key == "LT" then
 		ShowSection((section - 2) % #SECTIONS + 1)
 	elseif key == "RB" or key == "RT" then

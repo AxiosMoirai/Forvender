@@ -11,6 +11,7 @@ run lua5.1 tests/profiteer.lua
 run lua5.1 tests/favorites.lua
 run lua5.1 tests/dressing.lua
 run lua5.1 tests/extras.lua
+run lua5.1 tests/profiles.lua
 for screen in "2867 1200" "1600 900" "1365 768"; do
 	set -- $screen
 	SCREEN_W=$1 SCREEN_H=$2 run lua5.1 tests/beside.lua

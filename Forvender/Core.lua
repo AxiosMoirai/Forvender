@@ -4,7 +4,7 @@ Forvender = ns
 
 ns.defaults = {
 	enabled = true, -- false gives the game's own vendor window back
-	theme = nil, -- a key from Themes.lua, or "mirror"; chosen by Theme.lua on the first start
+	theme = nil, -- a key from Themes.lua, or "mirror"; nil until one is picked, which means the first theme
 	scale = 1,
 	details = "panel", -- where item details show: "panel" (inside the window), "tooltip" (docked beside it) or "both"
 	compare = true, -- show what you wear beside the window; the right stick button or Shift does it too
@@ -21,14 +21,129 @@ ns.defaults = {
 }
 ns.db = CopyTable(ns.defaults) -- replaced by the saved table when it has loaded
 
-function ns:LoadSettings()
-	ForvenderDB = type(ForvenderDB) == "table" and ForvenderDB or {}
-	for key, value in pairs(self.defaults) do
-		if ForvenderDB[key] == nil then
-			ForvenderDB[key] = value
+-- What the addon learned and what you told it to keep is the same for all characters, whatever settings they use.
+local ACCOUNT = { junkMarks = true, seenDoing = true, characters = true }
+
+local shared -- the saved table: the settings of every character without its own, and all of the above
+local active -- the settings in use: `shared`, or this character's own
+local me -- this character's key in shared.characters = { [key] = { on, settings } }
+
+local function Use()
+	local mine = shared.characters[me]
+	active = shared
+	if type(mine) == "table" and mine.on and type(mine.settings) == "table" then
+		active = mine.settings
+		for key in pairs(ns.defaults) do -- settings that a newer version added
+			if active[key] == nil and not ACCOUNT[key] then
+				active[key] = shared[key]
+			end
 		end
 	end
-	self.db = ForvenderDB
+end
+
+-- Reading and writing ns.db goes to the right one of the two.
+function ns:LoadSettings()
+	ForvenderDB = type(ForvenderDB) == "table" and ForvenderDB or {}
+	shared = ForvenderDB
+	for key, value in pairs(self.defaults) do
+		if shared[key] == nil then
+			shared[key] = value
+		end
+	end
+	if type(shared.characters) ~= "table" then
+		shared.characters = {}
+	end
+	me = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
+	Use()
+	self.db = setmetatable({}, {
+		__index = function(_, key) return (ACCOUNT[key] and shared or active)[key] end,
+		__newindex = function(_, key, value) (ACCOUNT[key] and shared or active)[key] = value end,
+	})
+end
+
+---------------------------------------------------------------------------------------------------------------
+-- Settings of one character
+---------------------------------------------------------------------------------------------------------------
+
+local Profile = {}
+ns.Profile = Profile
+
+local function CopySettings(from)
+	local copy = {}
+	for key, value in pairs(from) do
+		if not ACCOUNT[key] then
+			copy[key] = type(value) == "table" and CopyTable(value) or value
+		end
+	end
+	return copy
+end
+
+-- Runs a change of settings and then brings everything on screen in line with them.
+local function Swap(change)
+	local before = { enabled = ns.db.enabled, openBags = ns.db.openBags, allClasses = ns.db.allClasses }
+	change()
+	Use()
+	ns.window:ForgetCompare()
+	ns:PlaceMinimapButton()
+	if ns.window:IsShown() and ns.db.allClasses ~= before.allClasses then
+		ns.window:ResetGear()
+	end
+	ns.Theme:Apply()
+	if ns.db.openBags ~= before.openBags then
+		ns.Bags:Switched()
+	end
+	if ns.db.enabled ~= before.enabled then
+		ns:SetEnabled(ns.db.enabled) -- can close our window
+	end
+end
+
+function Profile:IsOwn()
+	return active ~= shared
+end
+
+-- Its own settings start as a copy of the shared ones. Going back to the shared ones keeps them for the next time.
+function Profile:SetOwn(own)
+	if own ~= self:IsOwn() then
+		Swap(function()
+			local mine = shared.characters[me]
+			if type(mine) ~= "table" or type(mine.settings) ~= "table" then
+				mine = { settings = CopySettings(shared) }
+				shared.characters[me] = mine
+			end
+			mine.on = own
+		end)
+	end
+end
+
+-- What this character can copy: the shared settings while it doesn't use them, and every other character that has, or
+-- had, its own. Returns keys and names.
+function Profile:Sources()
+	local keys, names = {}, {}
+	for key, character in pairs(shared.characters) do
+		if key ~= me and type(character) == "table" and type(character.settings) == "table" then
+			keys[#keys + 1] = key
+		end
+	end
+	table.sort(keys)
+	local realm = "-" .. (GetRealmName() or "?")
+	for i, key in ipairs(keys) do
+		names[i] = key:sub(-#realm) == realm and key:sub(1, -#realm - 1) or key
+	end
+	if self:IsOwn() then
+		table.insert(keys, 1, "shared")
+		table.insert(names, 1, "Shared settings")
+	end
+	return keys, names
+end
+
+-- Gives this character its own settings, copied from `key`. Which vendor window is in use stays as it is.
+function Profile:Copy(key)
+	local from = key == "shared" and shared or shared.characters[key].settings
+	Swap(function()
+		local settings = CopySettings(from)
+		settings.enabled = ns.db.enabled
+		shared.characters[me] = { on = true, settings = settings }
+	end)
 end
 
 local listeners = {}

@@ -69,15 +69,15 @@ local function Resolve(key)
 end
 
 -- Everybody starts with the first theme. The class colour setting of 0.1.0 carries over, and a theme that no
--- longer exists becomes the first one. A chosen mirror stays, even while Controller Forever is off.
-local function Saved()
+-- longer exists counts as the first one. Nothing is saved before you pick one. A chosen mirror stays, even while Controller
+-- Forever is off.
+function Theme:Key()
 	local key = ns.db.theme or ns.db.color
 	return (key == "mirror" or themes[key]) and key or ns.Themes[1].key
 end
 
 function Theme:Apply()
-	ns.db.theme = Saved()
-	current = Resolve(ns.db.theme)
+	current = Resolve(self:Key())
 	for region, painter in pairs(painters) do
 		painter(region)
 	end
