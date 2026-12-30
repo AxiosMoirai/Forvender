@@ -367,6 +367,10 @@ local function SelectCategory(key)
 	for _, group in ipairs(groups) do
 		if (key == "weapons" or key == "armor") and group.key == key and ns.db.sort == "type" then
 			shown = Layout.ByKind(group) -- a heading for each type of weapon and armor
+		elseif key == "all" and group.key == "weapons" and ns.db.sort == "type" then
+			for _, hand in ipairs(Layout.ByHand(group)) do
+				shown[#shown + 1] = hand
+			end
 		elseif key == "all" or group.key == key then
 			shown[#shown + 1] = group
 		end

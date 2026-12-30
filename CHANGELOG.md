@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## 0.6.0 (December 30)
+
+- Sorting by type puts weapons in a stricter order: one-handed (axes, maces, swords, daggers, fist weapons), two-handed
+  (axes, maces, swords, polearms, staves), ranged (bows, crossbows, guns, thrown, wands), then the rest.
+- With that sort, the All category has a heading for one-handed, two-handed and ranged weapons.
+
 ## 0.5.1 (December 30)
 
 - Fixed: after choosing Generic button icons, the other sets were drawn too large and cut off.

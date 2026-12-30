@@ -41,7 +41,7 @@ local ROWS = {
 	{ section = "filter", key = "view", name = "Show items as", values = { "grid", "list" }, labels = { "Grid", "List with names" } },
 	{ section = "filter", key = "sort", name = "Sort by", values = { "type", "name", "level", "price", "quality", "vendor" },
 		labels = { "Type", "Name", "Item level", "Price", "Rarity", "Vendor's own order" },
-		help = "Type puts swords with swords and mail with mail. Weapons and Armor then have a heading for each." },
+		help = "Type puts one-handed weapons first, then two-handed, then ranged. Weapons and Armor also have a heading for each type." },
 	{ section = "filter", atVendor = true, key = "kind", name = "Only this type", fill = FillKinds },
 	{ section = "filter", atVendor = true, key = "rarity", name = "Rarity", values = { 0, 2, 3, 4 },
 		labels = { "Any", "Uncommon and better", "Rare and better", "Epic and better" } },

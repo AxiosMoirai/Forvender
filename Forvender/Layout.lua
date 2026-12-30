@@ -50,10 +50,24 @@ function Layout.Group(items)
 	return groups
 end
 
+-- The order of weapons when sorting by type. `types` are weapon subclass ids (Enum.ItemWeaponSubclass), so this
+-- works in every language. Any other weapon, such as a fishing pole, comes last.
+local HANDS = {
+	{ name = "One-handed weapons", types = { 0, 4, 7, 15, 13, 9, 11, 12 } }, -- axes, maces, swords, daggers, fist weapons
+	{ name = "Two-handed weapons", types = { 1, 5, 8, 6, 10 } }, -- axes, maces, swords, polearms, staves
+	{ name = "Ranged weapons", types = { 2, 18, 3, 16, 19 } }, -- bows, crossbows, guns, thrown, wands
+}
+local handOf, weaponRank = {}, {}
+for i, hand in ipairs(HANDS) do
+	for j, subclass in ipairs(hand.types) do
+		handOf[subclass], weaponRank[subclass] = hand.name, i * 100 + j
+	end
+end
+
 -- Things you wear or wield come first, then the game's own order of classes.
 local CLASS_RANK = { [2] = -2, [4] = -1 }
 local KEYS = { -- what each sort order compares, first to last
-	type = { "rank", "subrank", "equipLoc", "-level", "name" },
+	type = { "rank", "subrank", "bodySlot", "-level", "name" },
 	name = { "name" },
 	level = { "-level", "name" },
 	price = { "price", "name" },
@@ -68,6 +82,11 @@ function Layout.Sort(items, order)
 		item.place, item.rank = i, CLASS_RANK[item.classID] or item.classID or 99
 		-- Rings, necks and trinkets are armor of type 0; they go after cloth, leather and the rest.
 		item.subrank = item.classID == 4 and item.subclassID == 0 and 99 or item.subclassID or 0
+		item.bodySlot = item.equipLoc
+		if item.classID == 2 then
+			item.subrank = weaponRank[item.subclassID] or 1000 + (item.subclassID or 0)
+			item.bodySlot = nil -- main hand, off hand or either: all one type
+		end
 	end
 	local keys = KEYS[order]
 	if keys then
@@ -106,18 +125,28 @@ function Layout.Filter(items, set)
 	return list
 end
 
--- One group cut into a group for each kind, in the order the kinds come: Daggers, Swords, Mail...
-function Layout.ByKind(group)
-	local groups, byKind = {}, {}
+-- One group cut into smaller ones, in the order their names first come up.
+local function Split(group, nameOf)
+	local groups, byName = {}, {}
 	for _, item in ipairs(group.items) do
-		local name = item.kind ~= "" and item.kind or group.name
-		if not byKind[name] then
-			byKind[name] = { key = group.key, name = name, icon = group.icon, items = {} }
-			groups[#groups + 1] = byKind[name]
+		local name = nameOf(item)
+		if not byName[name] then
+			byName[name] = { key = group.key, name = name, icon = group.icon, items = {} }
+			groups[#groups + 1] = byName[name]
 		end
-		table.insert(byKind[name].items, item)
+		table.insert(byName[name].items, item)
 	end
 	return groups
+end
+
+-- A group for each kind: One-Handed Swords, Daggers, Mail...
+function Layout.ByKind(group)
+	return Split(group, function(item) return item.kind ~= "" and item.kind or group.name end)
+end
+
+-- Weapons in one hand, in two hands, ranged ones and the rest.
+function Layout.ByHand(group)
+	return Split(group, function(item) return handOf[item.subclassID] or "Other weapons" end)
 end
 
 -- Flows groups into pages of `metrics.height`, with `metrics.gap` between one group and the next heading. Each group starts on a new line under its heading.
