@@ -137,6 +137,21 @@ test("its border or its pictures fail: ours come back, the rest of the mirror st
 	local g = ns.UI.Glyph(ns.window, 24, "A"); assert(not g.theirs:IsShown()); look(g)
 	ControllerForever.Menu, ControllerForever.RuleBar = nil, nil; pick("mirror"); assert(outlined(box)); look(g); g.key = nil; g:Hide()
 end)
+test("the class theme shows the talent page's picture: cut to fit, dimmed, only there, and optional", function()
+	local info = C_Texture.GetAtlasInfo; local asked
+	C_Texture.GetAtlasInfo = function(name) if name:find("^talent%-background") then asked = name; return { file = 4242, width = 900, height = 500, leftTexCoord = .1, rightTexCoord = .9, topTexCoord = .2, bottomTexCoord = .8 } end return info(name) end
+	local function art() local n, found = 0, nil; for _, r in ipairs(M.regions) do if r.parent == ns.window and r.tex == 4242 and r.shown then n, found = n + 1, r end end assert(n <= 1); return found end
+	ns.db.classArt = "soft"; pick("class"); local a = art(); assert(a and asked == "talent-background-druid" and a.mask)
+	for _, w in ipairs({ 1032, 756, 1400 }) do
+		ns.window:SetWidth(w); a.mask.parent:Run("OnSizeChanged"); local _, _, pw, ph = a:Rect(); local c = a.coord
+		assert(math.abs((pw / ph) / (((c[2] - c[1]) / .8) / ((c[4] - c[3]) / .6)) - 1212 / 595) < .001, "stretched at " .. w)
+		assert(c[1] >= .0999 and c[2] <= .9001 and c[3] >= .1999 and c[4] <= .8001); near(c[1] + c[2], 1); near(c[3] + c[4], 1)
+	end
+	ns.window:Place(); near(a.vertex[1], .35); assert(Skin.artRow.when()); ns.db.classArt = "strong"; pick("class"); near(a.vertex[1], .55)
+	ns.db.classArt = "off"; pick("class"); assert(not art()); ns.db.classArt = "soft"
+	for _, theme in ipairs(ns.Themes) do pick(theme.key); assert((art() ~= nil) == (theme.key == "class"), theme.key); assert(Skin.artRow.when() == (theme.key == "class")) end
+	pick("mirror"); assert(not art()); C_Texture.GetAtlasInfo = info; pick("class"); assert(not art() and not Skin.artRow.when(), "a client without the picture")
+end)
 test("Controller Forever breaks: says so once, uses the first theme", function()
 	ControllerForever.WindowStyle.rgb = function() error("changed") end
 	pick("mirror"); pick("mirror"); assert(Theme:Current() == ns.Themes[1]); assert(not ns.Mirror:Available())

@@ -5,6 +5,7 @@ Forvender = ns
 ns.defaults = {
 	enabled = true, -- false gives the game's own vendor window back
 	theme = nil, -- a key from Themes.lua, or "mirror"; nil until one is picked, which means the first theme
+	classArt = "soft", -- the talent page's picture behind the class theme: "soft", "strong" or "off"
 	scale = 1,
 	details = "panel", -- where item details show: "panel" (inside the window), "tooltip" (docked beside it) or "both"
 	compare = true, -- show what you wear beside the window; the right stick button or Shift does it too

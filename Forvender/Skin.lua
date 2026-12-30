@@ -49,6 +49,47 @@ local function GameFrame(s)
 	return s.game or nil
 end
 
+-- The picture behind the talents in the game's own window: one for each of WoW Forever's classes. Only its name is
+-- here, the picture comes from the client. A class without one keeps the plain texture of the theme.
+local TALENTS, TALENTS_SHAPE = "talent-background-", 1212 / 595 -- width to height, as the talent window shows it
+local STRENGTH = { soft = 0.35, strong = 0.55 } -- how much of its light is left, so that words on it stay readable
+
+local function TalentArt()
+	local _, class = UnitClass("player")
+	local info = class and C_Texture.GetAtlasInfo(TALENTS .. class:lower())
+	local file = info and (info.file or info.filename)
+	return file and info.leftTexCoord and info, file
+end
+
+-- Fills the window with the middle of the picture: what doesn't fit is cut off, nothing is stretched.
+local function FitArt(s)
+	local info = s.info
+	local width, height = s.area:GetSize()
+	if not info or width <= 0 or height <= 0 then
+		return
+	end
+	local shape = width / height
+	local across, down = math.min(1, shape / TALENTS_SHAPE), math.min(1, TALENTS_SHAPE / shape)
+	local wide, high = info.rightTexCoord - info.leftTexCoord, info.bottomTexCoord - info.topTexCoord
+	local x, y = info.leftTexCoord + wide * (1 - across) / 2, info.topTexCoord + high * (1 - down) / 2
+	s.art:SetTexCoord(x, x + wide * across, y, y + high * down)
+end
+
+local function DrawArt(s, theme)
+	local light = theme.key == "class" and STRENGTH[ns.db.classArt]
+	local info, file
+	if light then
+		info, file = TalentArt()
+	end
+	s.info = info
+	s.art:SetShown(info and true or false)
+	if info then
+		s.art:SetTexture(file)
+		s.art:SetVertexColor(light, light, light)
+		FitArt(s)
+	end
+end
+
 local function Build(s)
 	-- As big as the frame around the window. Two plain frames in between, because Controller Forever looks how far
 	-- our window and the two levels of frames in it reach, and does not reckon with a scale of their own: with this
@@ -59,14 +100,16 @@ local function Build(s)
 	s.frame = s.area:CreateTexture(nil, "OVERLAY")
 	s.frame:SetAllPoints()
 	s.base = s.window:CreateTexture(nil, "BACKGROUND", nil, -8)
-	s.shade = s.window:CreateTexture(nil, "BACKGROUND", nil, -7)
+	s.art = s.window:CreateTexture(nil, "BACKGROUND", nil, -7)
+	s.shade = s.window:CreateTexture(nil, "BACKGROUND", nil, -6)
 	s.mask = s.area:CreateMaskTexture()
 	s.mask:SetAllPoints(s.area)
 	Slice(s.mask, ART .. "window_mask")
-	for _, texture in ipairs({ s.base, s.shade }) do
+	for _, texture in ipairs({ s.base, s.art, s.shade }) do
 		texture:SetAllPoints(s.area)
 		texture:AddMaskTexture(s.mask)
 	end
+	s.area:SetScript("OnSizeChanged", function() FitArt(s) end) -- the window is wider with the item panel
 end
 
 local function DrawOwn(s, theme)
@@ -98,6 +141,7 @@ local function DrawOwn(s, theme)
 		s.base:SetHorizTile(theme.pattern and true or false)
 		s.base:SetVertTile(theme.pattern and true or false)
 		s.base:SetVertexColor(r / mean, g / mean, b / mean, a)
+		DrawArt(s, theme)
 	end
 	s.shade:SetShown(not bronze and theme.shade > 0)
 	s.shade:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -105,7 +149,7 @@ local function DrawOwn(s, theme)
 end
 
 local function HideOwn(s)
-	for _, texture in ipairs({ s.base, s.shade, s.frame }) do
+	for _, texture in ipairs({ s.base, s.art, s.shade, s.frame }) do
 		texture:Hide()
 	end
 	if s.game then
@@ -140,7 +184,12 @@ function Skin:Reach()
 end
 
 -- The theme row for the options. What can be picked depends on Controller Forever, so it is filled in later.
-Skin.optionRow = { key = "theme", name = "Theme", section = "look", get = function() return ns.Theme:Key() end }
+Skin.optionRow = { key = "theme", name = "Theme", section = "look", changesRows = true, get = function() return ns.Theme:Key() end }
+
+-- Shown under it with the class theme, if the game has a picture for this class.
+Skin.artRow = { key = "classArt", name = "Talent page picture", section = "look", values = { "soft", "strong", "off" },
+	labels = { "Dimmed", "Brighter", "Off" }, help = "The picture behind your class's talents, as this window's background.",
+	when = function() return ns.Theme:Key() == "class" and TalentArt() ~= nil end }
 
 local function FillRow()
 	Skin.optionRow.values, Skin.optionRow.labels = ns.Theme:Choices()

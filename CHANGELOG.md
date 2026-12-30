@@ -2,6 +2,11 @@
 
 All dates are 2026.
 
+## 0.13.0 (December 30)
+
+- The "Your Class" theme has the picture from your class's talent page as its background, dimmed so that text stays easy to
+  read. Options > Look > "Talent page picture" makes it brighter or turns it off.
+
 ## 0.12.0 (December 30)
 
 - Settings can be different for each character: Options > Profile > "This character uses". A character's own settings start as
