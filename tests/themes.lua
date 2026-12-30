@@ -68,7 +68,7 @@ local function lend()
 	ControllerForever.Menu = { look = { cardFrame = function(card)
 		local f = { card = card, back = card:CreateTexture(nil, "BACKGROUND") }; boxes[#boxes + 1] = f
 		function f.paint(lit, here) f.lit, f.here = lit, here end
-		function f.show(on) f.back:SetShown(on) end
+		function f.show(on) f.on = on; f.back:SetShown(on) end
 		return f
 	end } }
 	ControllerForever.RuleBar.glyphFile = function(which)
@@ -96,6 +96,16 @@ test("its border on the boxes while mirroring, ours in every other theme", funct
 	end
 	assert(#boxes == count, "made once for each box")
 	assert(outlined(ns.UI.Panel(ns.window)), "rows and tiles keep ours")
+end)
+test("only its border, with a theme of ours", function()
+	local box = ns.UI.Card(ns.window, "bg", "border"); local f = boxes[#boxes]; if not f or f.card ~= box then pick("mirror"); f = boxes[#boxes] end
+	local bar = ControllerForever.Menu; local row = ns.Borders.optionRow; row:fill(); assert(row.labels[17] == "Controller Forever")
+	for _, key in ipairs({ "night", "class", "plain" }) do
+		ns.db.border = "controller"; pick(key); assert(f.on and not f.back:IsShown() and not outlined(box), key)
+		ns.db.border = "theme"; pick(key); assert(not f.on and outlined(box), key)
+	end
+	ns.db.border = "druid"; pick("mirror"); assert(not f.on and drawn(box)); ns.db.border = "theme"; pick("mirror"); assert(f.on and f.back:IsShown() and not outlined(box))
+	ns.db.border = "controller"; ControllerForever.Menu = nil; pick("night"); assert(not f.on and drawn(box)); ControllerForever.Menu = bar; ns.db.border = "theme"
 end)
 test("its button pictures while mirroring; a set picked by hand wins, and one missing picture means none", function()
 	local info, set = C_Texture.GetAtlasInfo, InputIconTextureSetUtility
@@ -169,6 +179,20 @@ test("each theme and class has its own border on the boxes; Plain Dark a thin li
 	box:SetSize(520, 400); box:Run("OnSizeChanged"); assert(box.ornament.top.coord[5] == 16)
 	M.class = "DEATHKNIGHT"; pick("class"); assert(not drawn(box) and box.edges[1]:IsShown(), "a class without one"); M.class = nil
 	box:Hide(); pick("plain")
+end)
+test("a border picked apart from the theme: with every theme, in its color; Controller Forever's while it is there", function()
+	local box = ns.UI.Card(ns.window, "bg", "border"); box:SetPoint("TOPLEFT", 200, -100); box:SetSize(264, 400)
+	local row = ns.Borders.optionRow; row:fill(); assert(#row.values == 16 and #row.labels == 16 and row.values[1] == "theme")
+	local function edge() return drawn(box) and box.ornament.top.tex:match("edge_(%w+)$") end
+	for _, theme in ipairs({ "mirror", "plain", "class", "night" }) do
+		for i = 3, 16 do ns.db.border = row.values[i]; pick(theme); assert(edge() == row.values[i], theme .. " " .. tostring(edge())) end
+		local r, g = Theme:Get("border"); local v = box.ornament.top.vertex; near(v[1] * g, v[2] * r)
+		ns.db.border = "line"; pick(theme); assert(not drawn(box) and box.edges[1]:IsShown())
+	end
+	local cf; ControllerForever.Menu = { look = { cardFrame = function(card) cf = { back = card:CreateTexture() }; function cf.paint() end; function cf.show(on) cf.on = on; cf.back:SetShown(on) end return cf end } }
+	-- Its border gave an error in an earlier test, so it stays off.
+	ns.db.border = "controller"; pick("night"); assert(edge() == "night", "falls back to the theme's"); row:fill(); assert(row.labels[17] == "Controller Forever is off")
+	ControllerForever.Menu = nil; ns.db.border = "theme"; pick("plain"); box:Hide()
 end)
 test("paladins are gold in the class theme, not pink; other classes keep the game's colour", function()
 	M.class = "PALADIN"; pick("class"); local r, g, b = Theme:Get("accent"); assert(r > g and g > b + .4, "not gold")

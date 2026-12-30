@@ -62,6 +62,7 @@ local ROWS = {
 	ns.Skin.classRow,
 	ns.Skin.colorRow,
 	ns.Skin.artRow,
+	ns.Borders.optionRow,
 	{ section = "look", key = "scale", name = "Window size", values = { 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5 },
 		labels = { "80%", "90%", "100%", "110%", "120%", "130%", "140%", "150%" } },
 	{ section = "look", key = "tilePrices", name = "Prices in the grid", values = { true, false }, labels = ON_OFF },

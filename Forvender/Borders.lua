@@ -16,13 +16,30 @@ for i, name in ipairs({ "forever", "night", "goblin", "map", "tide", "warrior", 
 	"shaman", "mage", "warlock", "druid" }) do
 	CELLS[name] = i - 1
 end
+local NAMES = {
+	{ "line", "Plain" }, { "forever", "Bronze (WoW Forever)" }, { "night", "Moon and stars" }, { "goblin", "Cogs" }, { "map", "Compass" },
+	{ "tide", "Rope and anchors" }, { "druid", "Leaves (Druid)" }, { "hunter", "Arrows (Hunter)" }, { "mage", "Runes (Mage)" },
+	{ "paladin", "Shields (Paladin)" }, { "priest", "Halo (Priest)" }, { "rogue", "Daggers (Rogue)" }, { "shaman", "Lightning (Shaman)" },
+	{ "warlock", "Skulls (Warlock)" }, { "warrior", "Chains (Warrior)" },
+}
 -- How far from the corner the edges start. Less where the corner's picture has gaps.
 local START = { hunter = 2, tide = 2, night = 2, warrior = 3 }
 
 local TURNS = { { "TOPLEFT", -1, 1, false, false }, { "TOPRIGHT", 1, 1, true, false }, { "BOTTOMLEFT", -1, -1, false, true }, { "BOTTOMRIGHT", 1, -1, true, true } }
 
--- The one for the theme in use, or nil: Plain Dark keeps its thin line, and so does a class without a picture.
+-- Whether to use Controller Forever's border: picked in the options, or because the theme mirrors that addon.
+function Borders:IsTheirs()
+	return ns.db.border == "controller" or not CELLS[ns.db.border] and ns.db.border ~= "line" and ns.Theme:Current().mirror or false
+end
+
+-- The one picked in the options, or else the one that belongs to the theme. nil for a thin line: Plain Dark has that,
+-- and so does a class without a picture.
 function Borders:Name()
+	if ns.db.border == "line" then
+		return nil
+	elseif CELLS[ns.db.border] then
+		return ns.db.border
+	end
 	local name = ns.Theme:Current().ornament
 	if name == "class" then
 		local class = ns.Theme:Class()
@@ -112,3 +129,18 @@ function Borders:Draw(panel, wanted)
 	end
 	return true
 end
+
+-- For the options.
+Borders.optionRow = { key = "border", name = "Border", section = "look",
+	help = "Around item details, the preview, the options and other large boxes. Drawn in the color of your theme.",
+	fill = function(row)
+		row.values, row.labels = { "theme" }, { "Match theme" }
+		for _, entry in ipairs(NAMES) do
+			row.values[#row.values + 1] = entry[1]
+			row.labels[#row.labels + 1] = entry[2]
+		end
+		if ns.Mirror:HasBorder() or ns.db.border == "controller" then
+			row.values[#row.values + 1] = "controller"
+			row.labels[#row.labels + 1] = ns.Mirror:HasBorder() and "Controller Forever" or "Controller Forever is off"
+		end
+	end }

@@ -161,7 +161,7 @@ end
 function UI.Card(parent, bg, border)
 	local panel = UI.Panel(parent, bg, border)
 	ns.Theme:Paint(panel, function()
-		local theirs = ns.Theme:Current().mirror and ns.Mirror:Card(panel, border == "accent")
+		local theirs = ns.Borders and ns.Borders:IsTheirs() and ns.Mirror:Card(panel, border == "accent")
 		if not theirs and ns.Mirror then
 			ns.Mirror:HideCard(panel)
 		end
