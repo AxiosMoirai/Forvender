@@ -223,6 +223,7 @@ function Layout.Paginate(groups, metrics)
 
 	for _, group in ipairs(groups) do
 		local index, count = 1, #group.items
+		local total = group.count or count -- what the heading says
 		local label = group.section ~= nil
 		local header = label and metrics.label or metrics.header
 		local heading = metrics.headingWidth and metrics.headingWidth(group) or 0
@@ -233,7 +234,7 @@ function Layout.Paginate(groups, metrics)
 			local fits = row and group.section == section and row.col + span - 1 <= columns
 				and (row.y > 0 or (row.col - 1) * cellWidth + heading <= columns * cellWidth - (metrics.reserve or 0))
 			if fits then
-				AddHeader(group.name, count, row.col, wide, row.y, label)
+				AddHeader(group.name, total, row.col, wide, row.y, label)
 				index = FillLine(group, index, #page.lines, row.col, row.y + header)
 				row.col = row.col + wide
 			else
@@ -252,7 +253,7 @@ function Layout.Paginate(groups, metrics)
 				end
 				section = group.section
 				row = left <= columns and { y = y, col = 1 + wide } or nil
-				AddHeader(group.name, count, 1, wide, y, label)
+				AddHeader(group.name, total, 1, wide, y, label)
 				y = y + header
 				while index <= count and y + metrics.cellHeight <= metrics.height do
 					index = FillLine(group, index, #page.lines + 1, 1, y)

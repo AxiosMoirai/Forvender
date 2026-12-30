@@ -16,6 +16,7 @@ function Kit.Ring(frame, thickness)
 	ring:SetPoint("BOTTOMRIGHT", 2, -2)
 	UI.Outline(ring, thickness or 2, "focus", "OVERLAY")
 	ring:Hide()
+	ns.window:HideWhenCovered(ring)
 	return ring
 end
 

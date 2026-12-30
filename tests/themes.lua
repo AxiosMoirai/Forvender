@@ -28,10 +28,10 @@ local ns = M.Load("Forvender")
 local Theme, Skin = ns.Theme, ns.Skin
 local function pick(key) ns.db.theme = key; Theme:Apply() end
 
-test("starts plain, also with Controller Forever; old settings carry over", function()
-	assert(ns.db.theme == "plain" and Theme:Current().name == "Plain Dark")
-	for saved, want in pairs({ gold = "plain", nonsense = "plain", class = "class", mirror = "mirror", night = "night" }) do pick(saved); assert(ns.db.theme == want, saved) end
-	ns.db.theme, ns.db.color = nil, "class"; Theme:Apply(); assert(ns.db.theme == "class"); ns.db.color = nil
+test("starts with WoW Forever, also with Controller Forever; old settings carry over", function()
+	assert(ns.db.theme == nil and Theme:Current().name == "WoW Forever" and Skin.optionRow.get() == "forever")
+	for saved, want in pairs({ gold = "forever", nonsense = "forever", plain = "plain", class = "class", mirror = "mirror", night = "night" }) do pick(saved); assert(Theme:Key() == want, saved) end
+	ns.db.theme, ns.db.color = nil, "class"; Theme:Apply(); assert(Theme:Key() == "class"); ns.db.color = nil
 end)
 test("the mirror draws the window and gives its colours", function()
 	pick("mirror"); M.Talk(); assert(ns.window:IsShown()); assert(paints > 0); assert(Skin:Reach() == 11)

@@ -3,10 +3,16 @@
 --   panel    rows, boxes and tiles (with alpha)         frame    Art\frame_<frame>, or "game" for WoW Forever's own
 --   border, accent (headings), focus                    shade    how much darker the window gets toward the bottom
 --   corner   "round", "cut" or "square", for the boxes inside the window
--- Anything left out comes from the first theme, which is also the one everybody starts with.
+-- Everybody starts with the first one. Anything left out comes from Plain Dark.
 local ADDON, ns = ...
 
 ns.Themes = {
+	{
+		key = "forever", name = "WoW Forever", pattern = "paper", frame = "game", shade = 0.45,
+		back = { 0.120, 0.090, 0.065, 0.98 }, panel = { 0.045, 0.032, 0.022, 0.78 },
+		border = { 0.560, 0.410, 0.220, 1 }, accent = { 1.000, 0.820, 0.000, 1 }, focus = { 1.000, 0.860, 0.420, 1 },
+		text = { 1.000, 0.970, 0.900, 1 }, dim = { 0.680, 0.610, 0.520, 1 },
+	},
 	{
 		key = "plain", name = "Plain Dark", pattern = false, frame = "line", corner = "round", shade = 0,
 		back = { 0.055, 0.057, 0.065, 0.97 }, panel = { 0.105, 0.108, 0.120, 0.90 },
@@ -15,12 +21,6 @@ ns.Themes = {
 		good = { 0.350, 0.900, 0.400, 1 }, bad = { 1.000, 0.350, 0.300, 1 },
 	},
 	{ key = "class", name = "Your Class", pattern = "cloth", shade = 0.35 }, -- colours are filled in from the character's class
-	{
-		key = "forever", name = "WoW Forever", pattern = "paper", frame = "game", shade = 0.45,
-		back = { 0.120, 0.090, 0.065, 0.98 }, panel = { 0.045, 0.032, 0.022, 0.78 },
-		border = { 0.560, 0.410, 0.220, 1 }, accent = { 1.000, 0.820, 0.000, 1 }, focus = { 1.000, 0.860, 0.420, 1 },
-		text = { 1.000, 0.970, 0.900, 1 }, dim = { 0.680, 0.610, 0.520, 1 },
-	},
 	{
 		key = "night", name = "Night Market", pattern = "stars", frame = "corners", shade = 0.40,
 		back = { 0.130, 0.075, 0.215, 0.97 }, panel = { 0.045, 0.022, 0.085, 0.70 },
@@ -47,9 +47,15 @@ ns.Themes = {
 	},
 }
 
-local BASE = ns.Themes[1]
-for i = 2, #ns.Themes do
-	setmetatable(ns.Themes[i], { __index = BASE })
+for _, theme in ipairs(ns.Themes) do
+	if theme.key == "plain" then
+		ns.BaseTheme = theme
+	end
+end
+for _, theme in ipairs(ns.Themes) do
+	if theme ~= ns.BaseTheme then
+		setmetatable(theme, { __index = ns.BaseTheme })
+	end
 end
 
 -- How light each background texture is on average, so that a theme's `back` is the colour you see.

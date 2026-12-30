@@ -45,7 +45,7 @@ local function Accent()
 end
 
 local function Read(style)
-	local base = ns.Themes[1]
+	local base = ns.BaseTheme
 	local edge, back = style.rgb(WINDOW, "EdgeColor"), style.rgb(WINDOW, "BackColor")
 	local box = style.lookOf(WINDOW).box
 	local boxes = style.get(WINDOW, "Boxes")

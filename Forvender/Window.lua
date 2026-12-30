@@ -204,6 +204,20 @@ pageText:SetPoint("TOPRIGHT", -6, -4)
 local empty = UI.Text(area, 18, "dim")
 empty:SetPoint("CENTER")
 
+-- The outline of the focused item sticks out a little, so it would show beside whatever covers the items.
+local outlines = {}
+
+function window:HideWhenCovered(outline)
+	outlines[#outlines + 1] = outline
+end
+
+local function CoverChanged()
+	local covered = window.pickerSlot:IsShown() or window.optionsSlot:IsShown() or window.previewSlot:IsShown() or window.confirmSlot:IsShown()
+	for _, outline in ipairs(outlines) do
+		outline:SetAlpha(covered and 0 or 1)
+	end
+end
+
 -- Where the quantity picker, the options and yes/no questions appear, on top of the tiles.
 local function Overlay(cover)
 	local frame = CreateFrame("Frame", nil, window)
@@ -223,6 +237,11 @@ window.pickerSlot = Overlay(1)
 window.optionsSlot = Overlay(1)
 window.previewSlot = Overlay(1)
 window.confirmSlot = Overlay(0.7)
+for _, slot in ipairs({ window.pickerSlot, window.optionsSlot, window.previewSlot, window.confirmSlot }) do
+	slot:SetScript("OnShow", CoverChanged)
+	slot:SetScript("OnHide", CoverChanged)
+end
+window:HookScript("OnShow", CoverChanged) -- what closes together with the window is not told that it hid
 window.optionsSlot:ClearAllPoints() -- the options cover the categories too, and open from every tab
 window.optionsSlot:SetPoint("TOPLEFT", MARGIN, -AREA_Y)
 window.optionsSlot:SetSize(WIDTH - MARGIN * 2, BODY)
@@ -389,7 +408,7 @@ end
 local function SideRows()
 	local list = { { key = "all", name = "All", count = #visible, icon = "Interface\\Icons\\INV_Misc_Coin_02" } }
 	if best then
-		list[2] = { key = "best", name = "Vendor-best", count = best.count, icon = "Interface\\Icons\\INV_Misc_Coin_01" }
+		list[2] = { key = "best", name = "Vendor-best", count = best.stacks, icon = "Interface\\Icons\\INV_Misc_Coin_01" }
 	end
 	for _, group in ipairs(groups) do
 		list[#list + 1] = { key = group.key, name = group.name, count = #group.items, icon = group.icon }
@@ -451,7 +470,7 @@ local function SelectCategory(key)
 	category = key
 	local shown = {}
 	if key == "best" then
-		shown[1] = { key = "best", name = "Vendor-best", items = Layout.Sort(best.items, ns.db.sort) }
+		shown[1] = { key = "best", name = "Vendor-best", count = best.stacks, items = Layout.Sort(best.items, ns.db.sort) }
 	end
 	for _, group in ipairs(groups) do
 		if (key == "weapons" or key == "armor") and group.key == key and ns.db.sort == "type" then
@@ -559,6 +578,7 @@ local function Tile(i)
 	tile.focus:SetPoint("TOPLEFT", -3, 3)
 	tile.focus:SetPoint("BOTTOMRIGHT", 3, -3)
 	UI.Outline(tile.focus, 3, "focus", "OVERLAY")
+	window:HideWhenCovered(tile.focus)
 	tile.count = tile:CreateFontString(nil, "OVERLAY")
 	tile.count:SetFont(STANDARD_TEXT_FONT, 15, "OUTLINE")
 	tile.count:SetPoint("BOTTOMRIGHT", tile.icon, -2, 2)
@@ -566,7 +586,7 @@ local function Tile(i)
 	tile.stock:SetFont(STANDARD_TEXT_FONT, 12, "OUTLINE")
 	tile.stock:SetPoint("TOPLEFT", 4, -4)
 	tile.stock:SetTextColor(1, 0.82, 0)
-	tile.best = tile:CreateTexture(nil, "OVERLAY") -- marks what sells best to a vendor
+	tile.best = tile:CreateTexture(nil, "OVERLAY") -- marks what is better sold here than at the auction house
 	tile.best:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
 	tile.best:SetSize(14, 14)
 	tile.best:SetPoint("TOPLEFT", tile.icon, 2, -2)

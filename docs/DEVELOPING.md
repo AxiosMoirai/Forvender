@@ -115,9 +115,12 @@ tab = {
 - Tabs change with ns.window:SetTab(key).
 
 ## Settings
-- ns.defaults.myKey = value at file load, then read ns.db.myKey (saved account wide in ForvenderDB).
+- ns.defaults.myKey = value at file load, then read ns.db.myKey. ns.db is a stand-in: it reads and writes ForvenderDB (shared by
+  all characters) or this character's own settings in ForvenderDB.characters, see Core.lua. So don't go through it with pairs or keep a
+  reference to a value. What belongs to the whole account whatever the settings (like junkMarks) goes in ACCOUNT there.
+- A row with `press` does something on A, after a second press. `changesRows` builds the page again after a change.
 - ns.Options:AddRow{ section, key, name, values, labels, help, onChange } adds a row. Sections: look, filter, items,
-  controls, auto. help is a line shown under the rows. ns.Options:Open("auto") opens a section.
+  controls, auto, profile. help is a line shown under the rows. ns.Options:Open("auto") opens a section.
 - Automation another addon may already do: add handled = "bags" | "sellJunk" | "repair" and off = <its off value>, and
   read the setting with ns.Options:Value(key), not ns.db[key]. ns.Others:Handles(what) names the other addon, or nil.
 

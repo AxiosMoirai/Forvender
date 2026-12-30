@@ -140,7 +140,7 @@ function Skin:Reach()
 end
 
 -- The theme row for the options. What can be picked depends on Controller Forever, so it is filled in later.
-Skin.optionRow = { key = "theme", name = "Theme", section = "look" }
+Skin.optionRow = { key = "theme", name = "Theme", section = "look", get = function() return ns.Theme:Key() end }
 
 local function FillRow()
 	Skin.optionRow.values, Skin.optionRow.labels = ns.Theme:Choices()

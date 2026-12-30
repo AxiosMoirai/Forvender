@@ -150,11 +150,12 @@ function Profiteer:AskSell()
 		Sell()
 		return
 	end
+	-- On its list: what a vendor pays more for than the auction house after its cut, what has no auction price, and what
+	-- you marked there as "Always vendor". The text has to be true for all three.
 	local text = ("%d %s for %s"):format(best.now, best.now == 1 and "stack" or "stacks", UI.Money(best.total))
+		.. "\nForever Profiteer says these are better sold to a vendor than at the auction house."
 	if best.now < best.stacks then
 		text = text .. ("\n%d more stay for the next time, so you can still buy these back."):format(best.stacks - best.now)
-	else
-		text = text .. "\nForever Profiteer finds a vendor best for these."
 	end
 	ns.Confirm:Ask({ title = "Sell vendor-best?", text = text, { "A", "Sell all", function()
 		local fresh = self:Best(Items.Sell())

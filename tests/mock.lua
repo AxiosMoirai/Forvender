@@ -184,6 +184,7 @@ function GetTime() return M.time end
 function StaticPopup_IsAnyDialogShown() return M.popup or false end
 function UnitClass() return "Druid", M.class or "DRUID" end
 function UnitName() return "Zarena Cromwind" end
+function GetRealmName() return "Forever" end
 C_ClassColor = { GetClassColor = function(c) local t = { DRUID = { r = 1, g = .49, b = .04 }, SHAMAN = { r = 0, g = .44, b = .87 }, MAGE = { r = .25, g = .78, b = .92 }, PRIEST = { r = 1, g = 1, b = 1 } }; return t[c] end }
 C_Texture = { GetAtlasInfo = function() return nil end }
 C_Timer = { After = function(t, f) M.timers = M.timers or {}; table.insert(M.timers, { M.time + t, f }) end,

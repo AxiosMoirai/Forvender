@@ -26,12 +26,13 @@ just as well.
   specialization, Binds on Equip, and only what you can use or afford.
 - **Special currencies.** See how much you have of what the vendor takes, and return recent purchases for a refund while the
   game still allows it.
-- **Themes.** Several of its own, your class colour, one in the game's own style, and one that follows the look you set in
+- **Themes.** One in the game's own style to start with, several more, your class colour, and one that follows the look you set in
   Controller Forever if you use that.
+- **Settings per character, if you want them.** Share one set between all characters, or give a character its own.
 - **Automation, if you want it.** Open your bags, sell junk, repair. Where another addon already does the job, Forvender
   leaves it alone and tells you which addon it is.
-- **Forever Profiteer, built in.** If you use that addon, what it finds best to sell to a vendor is a category on the Sell
-  tab, sold with one button, instead of a button floating beside the window.
+- **Forever Profiteer, built in.** If you use that addon, the items it says are better sold to a vendor than
+  at the auction house are a category on the Sell tab, sold with one button, instead of a button floating beside the window.
 
 ![The list](docs/images/list.png)
 
@@ -71,6 +72,11 @@ playing.
 Open them at a vendor, or anywhere with the coin button at the minimap, the game's list of addons there, `/forvender`, or
 `/fv` if no other addon uses that. They close when a fight starts, because you need the controller then.
 
+All characters share the same settings. To give one its own, set Options > Profile > "This character uses" to "Its own
+settings", and copy them from another character there if you like. That covers everything in Options, how items are shown and
+sorted, and where the window and the minimap button are. The Vendor Log and what you marked on the Junk tab stay the same for
+all characters.
+
 To use the game's own vendor window, choose "WoW window" above Options. The "Forvender" button on top of that window
 switches back. Your choice is remembered for the next vendor.
 
@@ -87,7 +93,7 @@ You don't need any of these. They only matter while they are installed and turne
 | Addon | What happens |
 | --- | --- |
 | Controller Forever | The "Mirror Controller Forever" theme follows its look, box borders and button pictures (needs its Window Skins part). Items you made a favorite there have a star and are never sold. Its bags and Forvender keep clear of each other. The Select hint shows Create if you made that button Select |
-| Forever Profiteer | Its vendor-best list is a category on the Sell tab. Its shopping list and sell list are rows beside the items, when there is something to buy or sell |
+| Forever Profiteer | Its vendor-best list (items better sold to a vendor than at the auction house) is a category on the Sell tab. Its shopping list and sell list are rows beside the items, when there is something to buy or sell |
 | Baganator | If it opens your bags at vendors, Forvender leaves that to it |
 | Polestar | If it sells junk or repairs for you, Forvender leaves that to it |
 | KelaVendor | Replaces the same window, so Forvender steps aside while it is on |

@@ -68,7 +68,7 @@ end
 -- pages; headings on the first row stay clear of it.
 function UI.Paginate(groups, metrics, note)
 	metrics.headingWidth = function(group)
-		return WidthOf(Heading(group.name, #group.items, group.section), group.section and LABEL or HEADING) + 14
+		return WidthOf(Heading(group.name, group.count or #group.items, group.section), group.section and LABEL or HEADING) + 14
 	end
 	metrics.header, metrics.label, metrics.gap = 24, 19, metrics.gap or 6
 	metrics.reserve = 0

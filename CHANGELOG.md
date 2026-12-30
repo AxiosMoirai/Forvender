@@ -2,6 +2,17 @@
 
 All dates are 2026.
 
+## 0.12.0 (December 30)
+
+- Settings can be different for each character: Options > Profile > "This character uses". A character's own settings start as
+  the ones it has now, and can be copied from another character. Until you turn it on, all characters share one set, as before.
+- WoW Forever is the theme you start with, instead of Plain Dark. A theme you already have stays.
+- Fixed: after "Keep this" in Vendor-best, the heading still counted that item. The heading and the category now both count
+  the stacks that would be sold.
+- Fixed: "Sell vendor-best?" described Forever Profiteer's list wrongly. It holds what is better sold to a vendor than at the
+  auction house.
+- Fixed: the outline of the item you were on showed at the edge of the preview, the amount picker and questions.
+
 ## 0.11.0 (December 30)
 
 - "Mirror Controller Forever" now also uses its box border on the item panel, the preview, the amount picker, questions,
