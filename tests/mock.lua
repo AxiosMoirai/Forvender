@@ -113,7 +113,7 @@ function R:SetTextureSliceMargins(l, t, r, b) assert(l and t and r and b); self.
 function R:SetTextureSliceMode(m) assert(m) end
 function R:SetHorizTile(on) self.tiled = on end
 function R:SetVertTile(on) self.tiled = on end
-function R:SetTexCoord(l, r, t, b) self.coord = { l, r, t, b } end
+function R:SetTexCoord(...) assert(select("#", ...) == 4 or select("#", ...) == 8); self.coord = { ... } end
 function R:SetGradient(way, from, to) assert(way == "VERTICAL" and from and to); self.gradient = { from, to } end
 function R:SetParent(p) self.parent = p; self.level = p.level + 1 end
 function CreateColor(r, g, b, a) return { r, g, b, a } end
@@ -185,7 +185,7 @@ function StaticPopup_IsAnyDialogShown() return M.popup or false end
 function UnitClass() return "Druid", M.class or "DRUID" end
 function UnitName() return "Zarena Cromwind" end
 function GetRealmName() return "Forever" end
-C_ClassColor = { GetClassColor = function(c) local t = { DRUID = { r = 1, g = .49, b = .04 }, SHAMAN = { r = 0, g = .44, b = .87 }, MAGE = { r = .25, g = .78, b = .92 }, PRIEST = { r = 1, g = 1, b = 1 } }; return t[c] end }
+C_ClassColor = { GetClassColor = function(c) local t = { WARRIOR = { r = .78, g = .61, b = .43 }, PALADIN = { r = .96, g = .55, b = .73 }, HUNTER = { r = .67, g = .83, b = .45 }, ROGUE = { r = 1, g = .96, b = .41 }, WARLOCK = { r = .53, g = .53, b = .93 }, DRUID = { r = 1, g = .49, b = .04 }, SHAMAN = { r = 0, g = .44, b = .87 }, MAGE = { r = .25, g = .78, b = .92 }, PRIEST = { r = 1, g = 1, b = 1 } }; return t[c] end }
 C_Texture = { GetAtlasInfo = function() return nil end }
 C_Timer = { After = function(t, f) M.timers = M.timers or {}; table.insert(M.timers, { M.time + t, f }) end,
 	NewTimer = function(t, f) local e = { M.time + t, f }; e.Cancel = function() e.dead = true end; M.timers = M.timers or {}; table.insert(M.timers, e); return e end }

@@ -15,6 +15,33 @@ local function Mix(a, b, share)
 	return a + (b - a) * share
 end
 
+-- The classes of WoW Forever. Any character can use the look of any of them.
+local CLASSES = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
+
+-- The class whose look the class theme has now.
+function Theme:Class()
+	for _, class in ipairs(CLASSES) do
+		if class == ns.db.classLook then
+			return class
+		end
+	end
+	return (select(2, UnitClass("player")))
+end
+
+-- What can be picked in the options, by the names the game uses.
+function Theme:ClassChoices()
+	local values, labels = { "own" }, { "Your class" }
+	for _, class in ipairs(CLASSES) do
+		values[#values + 1] = class
+		labels[#labels + 1] = LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class] or class:sub(1, 1) .. class:sub(2):lower()
+	end
+	return values, labels
+end
+
+-- Colours we use in the class theme instead of the game's, unless the player prefers those. Paladins are gold
+-- rather than pink.
+local INSTEAD = { PALADIN = { r = 0.96, g = 0.70, b = 0.18 } }
+
 -- Class colours range from near white to deep blue, so headings are lifted until they read on the dark panel.
 function Theme.FromClassColor(r, g, b)
 	local brightness = 0.299 * r + 0.587 * g + 0.114 * b
@@ -25,7 +52,7 @@ function Theme.FromClassColor(r, g, b)
 		panel = { 0.010 + r * 0.045, 0.010 + g * 0.045, 0.014 + b * 0.045, 0.72 },
 		border = { r * 0.8, g * 0.8, b * 0.8, 1 },
 		accent = { ar, ag, ab, 1 },
-		focus = { Mix(ar, 1, 0.25), Mix(ag, 1, 0.25), Mix(ab, 1, 0.25), 1 },
+		focus = { Mix(ar, 1, 0.35), Mix(ag, 1, 0.35), Mix(ab, 1, 0.35), 1 },
 	}, { __index = themes.class })
 end
 
@@ -52,15 +79,15 @@ function Theme:Paint(region, painter)
 	painter(region)
 end
 
-local function Resolve(key)
+local function Resolve(self, key)
 	if key == "mirror" then
 		local mirrored = ns.Mirror:Read()
 		if mirrored then
 			return mirrored
 		end
 	elseif key == "class" then
-		local _, class = UnitClass("player")
-		local c = class and C_ClassColor.GetClassColor(class)
+		local class = self:Class()
+		local c = class and (ns.db.classColors ~= "blizzard" and INSTEAD[class] or C_ClassColor.GetClassColor(class))
 		if c then
 			return Theme.FromClassColor(c.r, c.g, c.b)
 		end
@@ -77,7 +104,7 @@ function Theme:Key()
 end
 
 function Theme:Apply()
-	current = Resolve(self:Key())
+	current = Resolve(self, self:Key())
 	for region, painter in pairs(painters) do
 		painter(region)
 	end

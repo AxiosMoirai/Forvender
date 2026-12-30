@@ -8,13 +8,15 @@ mode, theme, out = sys.argv[1:4]
 out = os.path.abspath(out)
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 src = open(os.path.join(root, "tests/preview.lua")).read()
-src = src.replace('local ns = M.Load("Forvender")', f'\nForvenderDB = {{ theme = "{theme}" }}\nlocal ns = M.Load("Forvender")', 1)
+src = src.replace('local ns = M.Load("Forvender")', f'\nM.class = "{os.environ.get("CLASS", "DRUID")}"\nForvenderDB = {{ theme = "{theme}" }}\nlocal ns = M.Load("Forvender")', 1)
 branch = '''if r.kind == "Texture" and type(r.tex) == "string" and (r.tex:find("AddOns") or r.tex:find("WHITE8X8")) then
 				local v, c, m, g = r.vertex or { 1, 1, 1, 1 }, r.coord or { 0, 1, 0, 1 }, r.mask, r.gradient
 				out[#out + 1] = ("<img alt='' style='%s' data-art='%s|%s|%s|%.3f|%s|%s|%s|%.2f|%.2f'>"):format(pos, r.tex, table.concat(v, ","), table.concat(c, ","), r:GetEffectiveScale(), r.slice or 0, r.tiled and 1 or 0, m and (m.tex .. "," .. m.slice .. "," .. m:GetEffectiveScale()) or "", g and g[1][4] or 0, g and g[2][4] or 0)
 			elseif r.kind == "Texture" and r.fill4 then'''
 assert src.count('if r.kind == "Texture" and r.fill4 then') == 1
 src = src.replace('if r.kind == "Texture" and r.fill4 then', branch)
+assert src.count("\nlocal out = {}\n") == 1 # the stand-in client does not report sizes by itself
+src = src.replace("\nlocal out = {}\n", "\nfor _, r in ipairs(M.regions) do for _, f in ipairs(r.hooks.OnSizeChanged or {}) do if r:Rect() then f(r) end end end\nlocal out = {}\n")
 from lupa.lua51 import LuaRuntime
 os.chdir(root)
 L = LuaRuntime(encoding="latin-1")
@@ -50,10 +52,17 @@ def draw(match):
     w, h = (max(1, round(float(re.search(k + r":([-\d.]+)px", style).group(1)) * S)) for k in (";width", ";height"))
     v, c, scale = [float(x) for x in v.split(",")] + [1] * (4 - len(v.split(","))), [float(x) for x in c.split(",")], float(scale)
     im = picture(name)
-    if c[0] > c[1]: im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    if c[2] > c[3]: im = im.transpose(Image.FLIP_TOP_BOTTOM)
+    if len(c) == 8: # an edge that repeats, maybe turned: upper left, lower left, upper right, lower right
+        turned = c[2] != c[0]; far = max(c[0::2]); strip = Image.new("RGBA", (int(im.width * far), im.height))
+        for x in range(0, strip.width, im.width): strip.paste(im, (x, 0))
+        if turned: strip = strip.transpose(Image.TRANSPOSE)
+        flip = c[1] == 1
+        if flip: strip = strip.transpose(Image.FLIP_LEFT_RIGHT if turned else Image.FLIP_TOP_BOTTOM)
+        im, c = strip, [0, 1, 0, 1]
     if abs(c[1] - c[0]) < 1 or abs(c[3] - c[2]) < 1:         # a part of the picture
         im = im.crop((round(min(c[:2]) * im.width), round(min(c[2:]) * im.height), round(max(c[:2]) * im.width), round(max(c[2:]) * im.height)))
+    if c[0] > c[1]: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    if c[2] > c[3]: im = im.transpose(Image.FLIP_TOP_BOTTOM)
     if tiled == "1":
         tile = im.resize((round(im.width * scale * S), round(im.height * scale * S)), Image.LANCZOS)
         im = Image.new("RGBA", (w, h))

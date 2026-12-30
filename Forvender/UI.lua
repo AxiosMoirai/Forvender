@@ -155,9 +155,9 @@ function UI.Panel(parent, bg, border, frameType)
 	return panel
 end
 
--- A panel for the larger boxes: item details, the amount picker, questions. While the theme mirrors Controller
--- Forever, that addon draws its own box border on it. The fill stays underneath, because its background lets things
--- shine through.
+-- A panel for the larger boxes: item details, the amount picker, questions. It has the theme's own border. While the
+-- theme mirrors Controller Forever, that addon draws its box border on it instead. The fill stays underneath, because its
+-- background lets things shine through.
 function UI.Card(parent, bg, border)
 	local panel = UI.Panel(parent, bg, border)
 	ns.Theme:Paint(panel, function()
@@ -165,8 +165,9 @@ function UI.Card(parent, bg, border)
 		if not theirs and ns.Mirror then
 			ns.Mirror:HideCard(panel)
 		end
+		local ours = ns.Borders and ns.Borders:Draw(panel, not theirs)
 		for _, piece in ipairs(panel.edges) do
-			piece:SetShown(not theirs)
+			piece:SetShown(not theirs and not ours)
 		end
 	end)
 	return panel

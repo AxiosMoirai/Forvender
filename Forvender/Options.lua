@@ -59,6 +59,8 @@ end
 -- atVendor: only for the vendor you are talking to, so not on show when the options are open on their own.
 local ROWS = {
 	ns.Skin.optionRow,
+	ns.Skin.classRow,
+	ns.Skin.colorRow,
 	ns.Skin.artRow,
 	{ section = "look", key = "scale", name = "Window size", values = { 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5 },
 		labels = { "80%", "90%", "100%", "110%", "120%", "130%", "140%", "150%" } },

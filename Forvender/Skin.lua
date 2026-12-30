@@ -55,7 +55,7 @@ local TALENTS, TALENTS_SHAPE = "talent-background-", 1212 / 595 -- width to heig
 local STRENGTH = { soft = 0.35, strong = 0.55 } -- how much of its light is left, so that words on it stay readable
 
 local function TalentArt()
-	local _, class = UnitClass("player")
+	local class = ns.Theme:Class()
 	local info = class and C_Texture.GetAtlasInfo(TALENTS .. class:lower())
 	local file = info and (info.file or info.filename)
 	return file and info.leftTexCoord and info, file
@@ -186,10 +186,19 @@ end
 -- The theme row for the options. What can be picked depends on Controller Forever, so it is filled in later.
 Skin.optionRow = { key = "theme", name = "Theme", section = "look", changesRows = true, get = function() return ns.Theme:Key() end }
 
--- Shown under it with the class theme, if the game has a picture for this class.
+-- Shown under it with the class theme.
+local function ClassTheme()
+	return ns.Theme:Key() == "class"
+end
+Skin.classRow = { key = "classLook", name = "Class look", section = "look", when = ClassTheme, changesRows = true,
+	fill = function(row) row.values, row.labels = ns.Theme:ClassChoices() end,
+	help = "The color, border and background of a class. Your class follows the character you play." }
+Skin.colorRow = { key = "classColors", name = "Class colors", section = "look", when = ClassTheme, values = { "forvender", "blizzard" },
+	labels = { "Forvender", "Blizzard" }, help = "They differ for paladins: Forvender makes them gold, Blizzard pink." }
+-- Only if the game has a picture for this class.
 Skin.artRow = { key = "classArt", name = "Talent page picture", section = "look", values = { "soft", "strong", "off" },
-	labels = { "Dimmed", "Brighter", "Off" }, help = "The picture behind your class's talents, as this window's background.",
-	when = function() return ns.Theme:Key() == "class" and TalentArt() ~= nil end }
+	labels = { "Dimmed", "Brighter", "Off" }, help = "The picture behind the talents of this class, as this window's background.",
+	when = function() return ClassTheme() and TalentArt() ~= nil end }
 
 local function FillRow()
 	Skin.optionRow.values, Skin.optionRow.labels = ns.Theme:Choices()

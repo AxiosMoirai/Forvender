@@ -2,6 +2,15 @@
 
 All dates are 2026.
 
+## 0.14.0 (December 30)
+
+- "Your Class" is now called "Class" and can have the look of any class, on any character: Options > Look >
+  "Class look". "Your class" there follows the character you play.
+- Paladins are golden yellow instead of pink in it. "Class colors: Blizzard" brings the game's own colors back.
+- Every theme has its own border on the item panel, the preview, the amount picker, questions, the options and the summary
+  boxes. The class theme has one for each class: chains for warriors, vines for druids, runes for mages and so on. Plain Dark
+  keeps a thin line, and the mirror keeps Controller Forever's.
+
 ## 0.13.0 (December 30)
 
 - The "Your Class" theme has the picture from your class's talent page as its background, dimmed so that text stays easy to
