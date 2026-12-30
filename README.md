@@ -18,7 +18,7 @@ just as well.
   for or carry.
 - **More tabs.** Sell, Buy Back, Repair, Junk, History (what you bought, sold and repaired) and Vendor Log (the vendors you
   have visited, with their stock and prices).
-- **Sorting and filters.** By type, name, item level, price or rarity, and only what you can use or afford.
+- **Sorting and filters.** By type (one-handed, two-handed, then ranged weapons), name, item level, price or rarity, and only what you can use or afford.
 - **Themes.** Several of its own, your class colour, one in the game's own style, and one that follows the look you set in
   Controller Forever if you use that.
 - **Automation, if you want it.** Open your bags, sell junk, repair. Where another addon already does the job, Forvender

@@ -98,6 +98,7 @@ ns.Input:IsGamepadUI() is the game's setting, ns.Input:UsesPad() says which hint
 
 ## Sorting and filters: Layout.Sort and Layout.Filter (pure). item.kind, item.level, item.classID, item.subclassID are set on
 every item from Items.lua. ns.db.sort is remembered; the filters are cleared for each vendor.
+By type, weapons follow HANDS in Layout.lua (weapon subclass ids, not names). Buy Back always shows what was sold last first.
 
 ## Options can be open without a vendor (ns.Options:Toggle). Then ns.window is hidden: ns.window:Refresh does nothing, and
 an option's onChange must not need a vendor. Mark rows that only make sense at a vendor with atVendor = true.

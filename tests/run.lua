@@ -128,6 +128,21 @@ test("sorting and filters", function()
 	M.Press("LS"); M.Press("X"); M.Press("B"); eq(ns.db.kind, "all"); eq(ns.db.usable, false); eq(visible("filtered out"), nil)
 	ns.db.rarity = 4; win:Refresh(); assert(visible("Your filters hide everything")); open(); eq(ns.db.rarity, 0); assert(name()); ns.db.sort = "vendor"
 end)
+test("by type: one-handed, two-handed, ranged, other; each by level, whatever the slot, language or order they came in", function()
+	local want, L = { 0, 4, 7, 15, 13, 1, 5, 8, 6, 10, 2, 18, 3, 16, 19, 14, 20 }, ns.Layout
+	local list = {}; for s = 20, 0, -1 do for _, s2 in ipairs(want) do if s2 == s then list[#list + 1] = { classID = 2, subclassID = s, name = "x", kind = "k" .. s, equipLoc = "L" .. s % 3, level = 5 } end end end
+	table.insert(list, 1, { classID = 4, subclassID = 1, name = "a", kind = "Cloth", equipLoc = "Z" })
+	local got = L.Sort(list, "type"); for i, s in ipairs(want) do eq(got[i].subclassID, s) end; eq(got[#got].classID, 4)
+	local swords = L.Sort({ { classID = 2, subclassID = 7, name = "b", level = 3, equipLoc = "INVTYPE_WEAPON" }, { classID = 2, subclassID = 7, name = "c", level = 9, equipLoc = "INVTYPE_WEAPONOFFHAND" }, { classID = 2, subclassID = 7, name = "a", level = 3, equipLoc = "INVTYPE_WEAPONMAINHAND" } }, "type")
+	eq(swords[1].name .. swords[2].name .. swords[3].name, "cab")
+	table.remove(got); local hands = L.ByHand({ key = "weapons", name = "Weapons", items = got }); eq(#hands, 4); eq(hands[1].name, "One-handed weapons"); eq(#hands[1].items, 5); eq(#hands[2].items, 5); eq(#hands[3].items, 5); eq(hands[4].name, "Other weapons")
+	local was = { M.items[12].subclass, M.items[13].subclass, M.items[22].subclass, M.items[23].subclass }; M.items[12].subclass, M.items[13].subclass, M.items[22].subclass, M.items[23].subclass = 0, 8, 15, 20
+	for _, view in ipairs({ "grid", "list" }) do ns.db.view, ns.db.sort = view, "type"; open(); win:SetTab("buy")
+		assert(visible("ONE-HANDED WEAPONS") or visible("One-handed weapons")); assert(visible("TWO-HANDED WEAPONS") or visible("Two-handed weapons")); assert(visible("OTHER WEAPONS") or visible("Other weapons")); assert(not visible("RANGED WEAPONS"))
+		local order = {}; for _ = 1, 40 do local i = ns:GetFocusedItem(); if i and i.category == "weapons" and order[#order] ~= i.name then order[#order + 1] = i.name end; M.Press("RIGHT") end
+		eq(table.concat(order, ", "), "Mining Pick, Skinning Knife, Gleaming Claymore, Fishing Pole"); end
+	ns.db.view, ns.db.sort = "grid", "vendor"; open(); assert(not visible("ONE-HANDED WEAPONS")); M.items[12].subclass, M.items[13].subclass, M.items[22].subclass, M.items[23].subclass = unpack(was, 1, 4)
+end)
 test("the tooltip gets room beside the window, and never lands on the bags", function()
 	details("both"); win:Hide(); ContainerFrameCombinedBags:Hide(); open(); M.Tick(.3); local s = win:GetScale(); local gap = ContainerFrameCombinedBags:GetLeft() - win:GetRight() * s; assert(gap >= 150, "room between"); eq(M.tip.side, "RIGHT"); eq(M.tip.insets.right, 0)
 	assert(M.tip.limits.right * s <= gap + .01); details("panel")
