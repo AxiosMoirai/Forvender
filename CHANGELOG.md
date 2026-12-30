@@ -2,6 +2,11 @@
 
 All dates are 2026.
 
+## 0.15.0 (December 30)
+
+- The border of the larger boxes is a choice of its own: Options > Look > "Border". Pick any of them with any theme, or "Plain"
+  for the thin line from before. It takes the color of the theme. Controller Forever's is there too while that addon is on.
+
 ## 0.14.0 (December 30)
 
 - "Your Class" is now called "Class" and can have the look of any class, on any character: Options > Look >

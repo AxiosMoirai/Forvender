@@ -145,15 +145,23 @@ local function DrawCard(panel, lit)
 	end
 	cards[panel].paint(lit, true)
 	cards[panel].show(true)
+	if not ns.Theme:Current().mirror and cards[panel].back then
+		cards[panel].back:Hide() -- only its border was picked: the box keeps our theme's background
+	end
 	return true
+end
+
+-- Whether its border can be had: that takes its Window Skins part, like the mirror.
+function Mirror:HasBorder()
+	local menu = self:Available() and ControllerForever.Menu
+	local look = type(menu) == "table" and menu.look
+	return type(look) == "table" and type(look.cardFrame) == "function" and not failed.borders
 end
 
 -- Its border for the boxes in its own windows: a thin gold line with an ornament in each corner, or what its Window
 -- Look has instead. It repaints them itself. Returns false if it can't; then the box keeps our outline.
 function Mirror:Card(panel, lit)
-	local menu = ControllerForever and ControllerForever.Menu
-	local look = type(menu) == "table" and menu.look
-	if type(look) ~= "table" or type(look.cardFrame) ~= "function" then
+	if not self:HasBorder() then
 		return false
 	end
 	local drew = Try("borders", DrawCard, panel, lit)
