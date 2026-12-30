@@ -143,6 +143,44 @@ test("by type: one-handed, two-handed, ranged, other; each by level, whatever th
 		eq(table.concat(order, ", "), "Mining Pick, Skinning Knife, Gleaming Claymore, Fishing Pole"); end
 	ns.db.view, ns.db.sort = "grid", "vendor"; open(); assert(not visible("ONE-HANDED WEAPONS")); M.items[12].subclass, M.items[13].subclass, M.items[22].subclass, M.items[23].subclass = unpack(was, 1, 4)
 end)
+test("small groups share a row: no overlaps, no lost room, the D-pad reaches everything", function()
+	local L = ns.Layout; local function G(name, n) local g = { name = name, items = {} }; for i = 1, n do g.items[i] = { key = name .. i } end return g end
+	local function lay(groups, o) o = o or {}; return L.Paginate(groups, { columns = o.columns or 8, cellWidth = 67, height = o.height or 420, header = 22, gap = 6, cellHeight = 78, reserve = o.reserve, headingWidth = function(g) return #g.name * 10 + 18 end }) end
+	local p, s = lay({ G("Axes", 2), G("Maces", 2), G("Swords", 3), G("Staves", 2) }); eq(#p[1].lines, 2); eq(p[1].headers[3].y, p[1].headers[1].y); eq(p[1].headers[4].y > 0, true); eq(p[1].headers[4].x, 0) -- 2 + 2 + 3, then no room for 2 more
+	eq(L.Move(p, s, s[2], "RIGHT"), s[3]); eq(L.Move(p, s, s[3], "LEFT"), s[2]); eq(L.Move(p, s, s[8], "LEFT"), "side"); eq(L.Move(p, s, s[7], "DOWN"), s[9]); eq(L.Move(p, s, s[7], "RIGHT"), s[8]); eq(L.Move(p, s, s[9], "UP"), s[2])
+	p = lay({ G("Two-handed swords", 2), G("Staves", 2) }); eq(p[1].headers[2].x, 67 * 3) -- the long heading needs three columns
+	p, s = lay({ G("Two-handed swords", 1), G("Axes", 1) }); eq(L.Move(p, s, s[1], "RIGHT"), s[2]); eq(s[2].col, 4)
+	p = lay({ G("Axes", 6), G("Bows", 2) }, { reserve = 90 }); eq(p[1].headers[2].x, 0); p = lay({ G("Axes", 6), G("Bows", 2) }); eq(p[1].headers[2].y, 0) -- the page number's corner
+	p = lay({ G("Use", 12), G("Bows", 2) }); eq(p[1].headers[2].y, 22 + 2 * 78 + 6)
+	math.randomseed(5)
+	for _ = 1, 400 do
+		local columns, reserve, groups, total = math.random(2, 9), math.random(0, 2) * 60, {}, 0
+		for i = 1, math.random(1, 12) do local n = math.random() < .7 and math.random(1, 3) or math.random(1, 40); groups[i] = G(("x"):rep(math.random(1, 9)) .. i, n); total = total + n end
+		local o = { columns = columns, reserve = reserve, height = math.random(110, 500) }; local pages, slots = lay(groups, o); eq(#slots, total)
+		local n = 0; for _, g in ipairs(groups) do for _, item in ipairs(g.items) do n = n + 1; eq(slots[n].item, item) end end
+		for pi, page in ipairs(pages) do
+			assert(#page.headers > 0 and #page.lines > 0)
+			for li, line in ipairs(page.lines) do for i, a in ipairs(line) do eq(a.page, pi); eq(a.line, li); assert(a.y + 78 <= o.height or #page.lines == 1); assert(a.col <= columns); assert(i == 1 and a.col == 1 or i > 1 and a.col > line[i - 1].col) end end
+			for i, h in ipairs(page.headers) do
+				local g; for _, x in ipairs(groups) do if x.name == h.name then g = x end end; local w = #h.name * 10 + 18; local next = page.headers[i + 1]
+				if next and next.y == h.y then assert(h.x + w <= next.x + .01, "headings overlap") end
+				if h.x > 0 then assert(h.x + w <= columns * 67 - (h.y == 0 and reserve or 0) + .01, "off the edge") end
+				local under = false; for _, a in ipairs(slots) do if a.page == pi and a.y == h.y + 22 and a.x == h.x then under = true end end; assert(under, "a heading stands over its first item")
+				if h.y > 0 and h.x == 0 then -- a new row: it would not have fitted on the one before
+					local before = page.headers[i - 1]; local top = before.y; local cols, lines = 0, {}; for _, a in ipairs(slots) do if a.page == pi and a.y > top and a.y < h.y then lines[a.y] = true; cols = math.max(cols, a.col) end end
+					local c = 0; for _ in pairs(lines) do c = c + 1 end
+					if c == 1 then local used = math.max(cols, before.x / 67 + math.ceil((#before.name * 10 + 18) / 67)); assert(used + math.max(#g.items, math.ceil(w / 67)) > columns or top == 0 and used * 67 + w > columns * 67 - reserve or h.count ~= #g.items, "room was left") end
+				end
+			end
+		end
+		for _, a in ipairs(slots) do for _, k in ipairs({ "UP", "DOWN" }) do local t = L.Move(pages, slots, a, k); if t then assert(k == "DOWN" and t.n > a.n or k == "UP" and t.n < a.n) end end end
+	end
+end)
+test("the first row of groups stays clear of the page number, also when it gets longer", function()
+	local groups = {}; for i = 1, 30 do groups[i] = { name = "Group" .. i, items = { {}, {} } } end
+	local pages = ns.UI.Paginate(groups, { columns = 8, cellWidth = 67, height = 420, header = 22, gap = 6, cellHeight = 78 }, function(n) return n > 1 and "12 filtered out   Page 1 of " .. n or "" end)
+	assert(#pages > 1); for _, p in ipairs(pages) do for _, h in ipairs(p.headers) do if h.y == 0 and h.x > 0 then assert(h.x + #h.name * 15 * .52 < 536 - 27 * 13 * .52) end end end
+end)
 test("the tooltip gets room beside the window, and never lands on the bags", function()
 	details("both"); win:Hide(); ContainerFrameCombinedBags:Hide(); open(); M.Tick(.3); local s = win:GetScale(); local gap = ContainerFrameCombinedBags:GetLeft() - win:GetRight() * s; assert(gap >= 150, "room between"); eq(M.tip.side, "RIGHT"); eq(M.tip.insets.right, 0)
 	assert(M.tip.limits.right * s <= gap + .01); details("panel")

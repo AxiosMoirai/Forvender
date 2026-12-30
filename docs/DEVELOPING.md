@@ -96,6 +96,9 @@ Never open or close bags, show game panels or change focus from our code in the 
 ns.Input:IsGamepadUI() is the game's setting, ns.Input:UsesPad() says which hints to show; INPUT_CHANGED fires when it changes.
 ## List view: ns.db.view is "grid" or "list". Set at the top of the LS menu (Options, "View and sort"). RS only shows or hides the comparison.
 
+## Groups under headings: UI.Paginate(groups, metrics, note) puts small groups side by side (Layout.Paginate does the work and is
+pure). A header has x and y, and a line can have empty columns, so use Layout.Move for the D-pad instead of counting.
+
 ## Sorting and filters: Layout.Sort and Layout.Filter (pure). item.kind, item.level, item.classID, item.subclassID are set on
 every item from Items.lua. ns.db.sort is remembered; the filters are cleared for each vendor.
 By type, weapons follow HANDS in Layout.lua (weapon subclass ids, not names). Buy Back always shows what was sold last first.

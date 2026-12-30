@@ -18,6 +18,36 @@ function UI.Text(parent, size, color)
 	return text
 end
 
+-- The heading over a group of items.
+function UI.Heading(group)
+	return ("%s  %d"):format(group.name:upper(), group.count or #group.items)
+end
+
+local rulers = {}
+local function WidthOf(words, size)
+	rulers[size] = rulers[size] or UI.Text(CreateFrame("Frame"), size)
+	rulers[size]:SetText(words)
+	return rulers[size]:GetStringWidth()
+end
+
+-- Layout.Paginate with real text widths. note(count) is the text in the top right corner when there are that many
+-- pages; headings on the first row stay clear of it.
+function UI.Paginate(groups, metrics, note)
+	metrics.headingWidth = function(group) return WidthOf(UI.Heading(group), 15) + 18 end
+	metrics.reserve = 0
+	local pages, slots
+	for _ = 1, 3 do -- less room can mean one more page, and a longer note
+		pages, slots = ns.Layout.Paginate(groups, metrics)
+		local words = note(#pages)
+		local width = words ~= "" and WidthOf(words, 13) + 8 or 0
+		if width <= metrics.reserve then
+			break
+		end
+		metrics.reserve = width
+	end
+	return pages, slots
+end
+
 -- The boxes inside the window have the theme's corners: a little rounded, unless a mirrored look is square or cut.
 local ART = "Interface\\AddOns\\Forvender\\Art\\"
 local RADIUS = { 5, 5, 7 } -- by thickness
