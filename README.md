@@ -4,6 +4,10 @@ A vendor window for World of Warcraft: Forever, made for a controller. It feels 
 a long scrolling list, details beside the item, and big purchases that go through as full stacks. A mouse and keyboard work
 just as well.
 
+> **Built with generative AI.** Forvender's code, art and docs were made with generative AI, directed and tested in the game
+> by Axios Moirai. If something doesn't work, please [open an issue](https://github.com/AxiosMoirai/Forvender/issues) and
+> say what happened.
+
 ![The Buy tab with item tiles and the item panel](docs/images/grid.png)
 
 *The pictures here are drawn by the preview tool, with stand-ins for the game's item and button icons.*
@@ -29,8 +33,6 @@ just as well.
 ## Install
 
 Copy the `Forvender` folder into `World of Warcraft\_forever_\Interface\AddOns` and restart the game.
-
-If you use KelaVendor, turn one of the two off: both replace the vendor window. Forvender waits while KelaVendor is on.
 
 ## Controls
 
@@ -80,8 +82,18 @@ sh tests/all.sh
 They need Lua 5.1, and Python 3 with `lupa` for one of them. `tools/preview.py` draws the window as a web page, and
 `tools/make_art.py` draws every picture in `Forvender/Art`; both also need `numpy` and `Pillow`.
 
-Forvender is a fan project. It is not made or endorsed by Blizzard Entertainment or by the authors of Controller Forever or
-KelaVendor, and contains no code or art from them.
+## Credits
+
+Two addons inspired Forvender, and both are worth a look:
+
+- [Controller Forever](https://www.curseforge.com/wow/addons/controllerforever) makes the whole game feel at home on a
+  controller. Forvender's console look started there, and its "Mirror Controller Forever" theme follows the look you set in
+  that addon.
+- [KelaVendor](https://www.curseforge.com/wow/addons/kelavendor) showed how much more a vendor window can do, such as repairs,
+  junk, a history and a log of the vendors you have visited.
+
+Thank you to the authors of both. Forvender is a separate fan project: it is not made or endorsed by them or by Blizzard
+Entertainment, and contains no code or art from any of them.
 
 ## License
 
