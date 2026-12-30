@@ -76,6 +76,22 @@ switches back. Your choice is remembered for the next vendor.
 In the gamepad interface, turning "Open bags with the vendor" back on takes a `/reload`. While that option is off, so does
 switching to the game's window.
 
+## Works with other addons
+
+You don't need any of these. They only matter while they are installed and turned on.
+
+| Addon | What happens |
+| --- | --- |
+| Controller Forever | The "Mirror Controller Forever" theme follows its look (needs its Window Skins part). Its bags and Forvender keep clear of each other. The Select hint shows Create if you made that button Select |
+| Forever Profiteer | Its vendor-best list is a category on the Sell tab. Its shopping list and sell list are rows beside the items, when there is something to buy or sell |
+| Baganator | If it opens your bags at vendors, Forvender leaves that to it |
+| Polestar | If it sells junk or repairs for you, Forvender leaves that to it |
+| KelaVendor | Replaces the same window, so Forvender steps aside while it is on |
+
+Controller Forever and Forever Profiteer can sell junk and repair for you too, and Forvender leaves that to them as well. It
+also notices when any other addon does either of those as a vendor opens. Options shows which addon it is, and you can still
+turn Forvender's own on.
+
 ## For developers
 
 [docs/DEVELOPING.md](docs/DEVELOPING.md) describes how the parts fit together. The tests run outside the game, from this
