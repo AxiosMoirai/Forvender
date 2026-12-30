@@ -5,6 +5,7 @@ Forvender = ns
 ns.defaults = {
 	enabled = true, -- false gives the game's own vendor window back
 	theme = nil, -- a key from Themes.lua, or "mirror"; nil until one is picked, which means the first theme
+	layout = "full", -- or "simple": a small window
 	border = "theme", -- of the larger boxes: "theme" (the one that belongs to it), "line", "controller" (Controller Forever's) or a name from Borders.lua
 	classLook = "own", -- whose look the class theme has: "own" (this character's class) or a class such as "DRUID"
 	classColors = "forvender", -- "forvender" (our picks, see Theme.lua) or "blizzard" (the game's class colours)

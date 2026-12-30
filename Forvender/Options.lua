@@ -58,6 +58,8 @@ end
 
 -- atVendor: only for the vendor you are talking to, so not on show when the options are open on their own.
 local ROWS = {
+	{ section = "look", key = "layout", name = "Layout", changesRows = true, values = { "full", "simple" }, labels = { "Full", "Simple" },
+		help = "Simple is a small window: item details in a tooltip beside it, and the categories in a list that opens with left." },
 	ns.Skin.optionRow,
 	ns.Skin.classRow,
 	ns.Skin.colorRow,
@@ -85,7 +87,8 @@ local ROWS = {
 	{ section = "filter", atVendor = true, key = "affordable", name = "Only what I can afford", values = { true, false }, labels = ON_OFF, help = "For the Buy tab." },
 
 	{ section = "items", key = "details", name = "Item details", values = { "panel", "tooltip", "both" },
-		labels = { "Panel in the window", "Tooltip beside it", "Both" } },
+		labels = { "Panel in the window", "Tooltip beside it", "Both" },
+		when = function() return ns.db.layout ~= "simple" end },
 	{ section = "items", key = "compare", name = "Compare automatically", values = { true, false }, labels = ON_OFF,
 		help = "Shows what you wear beside the window when you look at a weapon or armor. Pressing the right stick shows or hides it either way, until you leave the vendor.",
 		onChange = function() ns.window:ForgetCompare() end },
@@ -121,6 +124,8 @@ local alone -- that window
 local rows = {} -- the open section's rows
 local root, lines, buttons, pageText, help
 local LINE, TOP, SIDE, FOOT = 44, 54, 176, 66 -- row height, first row, width of the sections, room for the help text
+local title, before, after -- heading; before and after: the buttons beside it in the small layout, instead of the column
+local small
 
 -- Another file can add its own setting: { section, key, name, values, labels, help, onChange }. Set
 -- ns.defaults[key] too. handled and off are for automation: see Options:Value.
@@ -190,11 +195,16 @@ local function Select(i)
 	selected, armed, copied = i, nil, nil
 end
 
+local function PlaceLine(line)
+	line:SetPoint("TOPLEFT", SIDE + 14, -TOP - (line.n - 1) * LINE)
+	line:SetPoint("TOPRIGHT", small and -14 or -16, -TOP - (line.n - 1) * LINE)
+	line:SetHeight(LINE - 6)
+end
+
 local function Line(n)
 	local line = UI.Panel(root, "panel", "border", "Button")
-	line:SetPoint("TOPLEFT", SIDE + 14, -TOP - (n - 1) * LINE)
-	line:SetPoint("TOPRIGHT", -16, -TOP - (n - 1) * LINE)
-	line:SetHeight(LINE - 6)
+	line.n = n
+	PlaceLine(line)
 	line.name = UI.Text(line, 17, "text")
 	line.name:SetPoint("LEFT", 14, 0)
 	line.value = UI.Text(line, 16, "text")
@@ -225,7 +235,32 @@ local function Line(n)
 	return line
 end
 
+-- In the vendor window's small layout the sections are one line above the rows. Without a vendor there is always room.
+local function Arrange()
+	small = slot:GetWidth() < 500
+	if small then
+		LINE, TOP, SIDE, FOOT = 40, 48, 0, 92
+	else
+		LINE, TOP, SIDE, FOOT = 44, 54, 176, 66
+	end
+	for _, line in ipairs(lines) do
+		PlaceLine(line)
+	end
+	for _, button in ipairs(buttons) do
+		button:SetShown(not small)
+	end
+	before:SetShown(small)
+	after:SetShown(small)
+	title:SetPoint("TOPLEFT", small and 46 or 16, small and -15 or -16)
+	help:SetPoint("BOTTOMLEFT", SIDE + 18, 14)
+	help:SetWidth(slot:GetWidth() - SIDE - (small and 36 or 40))
+end
+
 function Draw()
+	if small ~= (slot:GetWidth() < 500) then
+		Arrange()
+	end
+	title:SetText(small and SECTIONS[section].name or "Options")
 	for i, button in ipairs(buttons) do
 		button.glow:SetShown(i == section)
 		button.name:SetThemeColor(i == section and "accent" or "text")
@@ -350,14 +385,13 @@ end
 local function Build()
 	root = UI.Card(slot, "bg", "border")
 	root:EnableMouse(true)
-	local title = UI.Text(root, 22, "accent")
-	title:SetPoint("TOPLEFT", 16, -16)
-	title:SetText("Options")
+	title = UI.Text(root, 22, "accent")
+	before, after = UI.Glyph(root, 24, "LB"), UI.Glyph(root, 24, "RB")
+	before:SetPoint("TOPLEFT", 14, -14)
+	after:SetPoint("LEFT", title, "RIGHT", 12, 0)
 	pageText = UI.Text(root, 14, "dim")
 	pageText:SetPoint("TOPRIGHT", -20, -22)
 	help = UI.Text(root, 15, "dim")
-	help:SetPoint("BOTTOMLEFT", SIDE + 18, 14)
-	help:SetWidth(slot:GetWidth() - SIDE - 40)
 	help:SetJustifyH("LEFT")
 	lines, buttons = {}, {}
 	for i, info in ipairs(SECTIONS) do
@@ -416,7 +450,7 @@ end
 local function Alone()
 	local window = CreateFrame("Frame", "ForvenderOptionsFrame", UIParent)
 	window:Hide()
-	window:SetSize(ns.window.optionsSlot:GetWidth() + 32, ns.window.optionsSlot:GetHeight() + 96)
+	window:SetSize(756, 532)
 	window:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
 	window:SetFrameStrata("HIGH")
 	window:SetToplevel(true)
@@ -449,7 +483,7 @@ local function Alone()
 
 	window.slot = CreateFrame("Frame", nil, window)
 	window.slot:SetPoint("TOPLEFT", 16, -52)
-	window.slot:SetSize(ns.window.optionsSlot:GetSize())
+	window.slot:SetSize(724, 436)
 	window.hints = CreateFrame("Frame", nil, window)
 	window.hints:SetPoint("BOTTOMLEFT", 16, 6)
 	window.hints:SetPoint("BOTTOMRIGHT", -16, 6)
@@ -539,16 +573,17 @@ function Confirm:Ask(new)
 	if not box then
 		box = UI.Card(ns.window.confirmSlot, "bg", "accent")
 		box:SetPoint("CENTER")
-		box:SetSize(440, 170)
 		box:EnableMouse(true)
 		box.title = UI.Text(box, 20, "accent")
 		box.title:SetPoint("TOP", 0, -24)
-		box.title:SetWidth(410)
 		box.text = UI.Text(box, 16, "text")
 		box.text:SetPoint("TOP", box.title, "BOTTOM", 0, -16)
-		box.text:SetWidth(410)
 	end
 	question = new
+	local width = math.min(440, ns.window.confirmSlot:GetWidth() - 8)
+	box:SetSize(width, width < 440 and 190 or 170)
+	box.title:SetWidth(width - 30)
+	box.text:SetWidth(width - 30)
 	box.title:SetText(new.title)
 	box.text:SetText(new.text)
 	ns.window.confirmSlot:Show()

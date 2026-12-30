@@ -18,7 +18,7 @@ function kit.place(i)
 	end
 	f:SetScale(scale); f:ClearAllPoints(); f:SetPoint("CENTER", UIParent, "CENTER", x / scale, 0); i.place = { scale = scale }
 end
--- "mirror" as an argument: with Controller Forever drawing our window, which adds frames with a scale of their own.
+-- "simple" as an argument: our small layout. "mirror": with Controller Forever drawing our window, which adds frames with a scale of their own.
 local style
 if arg[1] == "mirror" then
 	local function child(p) return CreateFrame("Frame", nil, p) end
@@ -27,6 +27,7 @@ if arg[1] == "mirror" then
 		paint = function(h) h.out = 4; for _, f in ipairs({ h.edge, h.cutOn }) do f:SetScale(.5); f:ClearAllPoints(); f:SetPoint("TOPLEFT", h.back, "TOPLEFT", -8, 8); f:SetPoint("BOTTOMRIGHT", h.back, "BOTTOMRIGHT", 8, -8) end end }
 	ControllerForever = { WindowStyle = style }; ns.db.theme = "mirror"; ns.Theme:Apply(); assert(ns.Theme:Current().mirror)
 end
+if arg[1] == "simple" then ns.db.layout = "simple" end
 local fails = 0
 local function report(what, bagL, bagR, over, small)
 	local k = win:GetScale(); local l, r = win:GetLeft() * k, win:GetRight() * k; local out = {}

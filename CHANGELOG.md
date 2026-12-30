@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## 0.16.0 (December 30)
+
+- A small window: Options > Look > "Layout: Simple". It has everything the full one has, and every button does the same.
+  Tabs are pictures, categories are one line with a list that opens with left, and item details are in the tooltip beside the
+  window. Full stays the default.
+
 ## 0.15.1 (December 30)
 
 - The hunter border has woven feathers between its arrows, instead of a cord with arrow shafts.

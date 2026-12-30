@@ -531,7 +531,6 @@ local function Build()
 	ui.icon:SetPoint("TOPLEFT", root, "TOPLEFT", 20, -18)
 	ui.name = ns.UI.Text(root, 22, "accent")
 	ui.name:SetPoint("TOPLEFT", root, "TOPLEFT", 80, -20)
-	ui.name:SetWidth(436)
 	ui.name:SetJustifyH("LEFT")
 	ui.name:SetWordWrap(false)
 	ui.detail = ns.UI.Text(root, 14, "dim")
@@ -568,7 +567,7 @@ local function Build()
 	ui.steps = {}
 	local function StepButton(x, width, label, onClick)
 		local button = MakeButton(root, width, 44, label, onClick)
-		button:SetPoint("TOP", root, "TOP", x, -100)
+		button.x, button.y = x, -100
 		ui.steps[#ui.steps + 1] = button
 		return button
 	end
@@ -578,9 +577,9 @@ local function Build()
 	ui.moreStack = StepButton(196, 72, "", function() StepStack(1, 1) end)
 
 	ui.min = MakeButton(root, 72, 28, "Min", function() Jump(offer.batch) end)
-	ui.min:SetPoint("TOP", root, "TOP", -196, -152)
+	ui.min.x, ui.min.y = -196, -152
 	ui.max = MakeButton(root, 72, 28, "Max", function() Jump(offer.most) end)
-	ui.max:SetPoint("TOP", root, "TOP", 196, -152)
+	ui.max.x, ui.max.y = 196, -152
 	ui.limit = ns.UI.Text(root, 14, "dim")
 	ui.limit:SetPoint("TOP", root, "TOP", 0, -158)
 
@@ -590,12 +589,29 @@ local function Build()
 	ui.split:SetPoint("TOP", root, "TOP", 0, -238)
 	ui.status = ns.UI.Text(root, 16, "accent")
 	ui.status:SetPoint("TOP", root, "TOP", 0, -268)
-	ui.status:SetWidth(496)
 
 	ui.accept = MakeButton(root, 180, 40, "Buy", Accept)
-	ui.accept:SetPoint("BOTTOM", root, "BOTTOM", -98, 18)
 	ui.back = MakeButton(root, 180, 40, "Cancel", Back)
-	ui.back:SetPoint("BOTTOM", root, "BOTTOM", 98, 18)
+end
+
+-- Closer together in the simple layout.
+local function Place()
+	local width = ns.window.pickerSlot:GetWidth()
+	local near = min(1, width / 520)
+	for _, button in ipairs({ ui.steps[1], ui.steps[2], ui.steps[3], ui.steps[4], ui.min, ui.max }) do
+		button:SetPoint("TOP", ui.root, "TOP", button.x * near, button.y)
+	end
+	for i, button in ipairs(ui.steps) do
+		button:SetWidth((i == 1 or i == 4) and 72 * near or 56 * near)
+	end
+	ui.min:SetWidth(72 * near)
+	ui.max:SetWidth(72 * near)
+	ui.name:SetWidth(width - 100)
+	ui.status:SetWidth(width - 40)
+	for side, button in pairs({ [-1] = ui.accept, [1] = ui.back }) do
+		button:SetWidth(180 * near)
+		button:SetPoint("BOTTOM", ui.root, "BOTTOM", side * 98 * near, 18)
+	end
 end
 
 local HINTS = {
@@ -703,6 +719,7 @@ function BulkBuy:Open(item)
 		Build()
 	end
 	amount = min(offer.batch, offer.most)
+	Place()
 	ns.window.pickerSlot:Show()
 	ns.Input:Push(handler)
 	Listen()

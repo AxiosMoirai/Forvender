@@ -8,7 +8,7 @@ mode, theme, out = sys.argv[1:4]
 out = os.path.abspath(out)
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 src = open(os.path.join(root, "tests/preview.lua")).read()
-src = src.replace('local ns = M.Load("Forvender")', f'\nM.class = "{os.environ.get("CLASS", "DRUID")}"\nForvenderDB = {{ theme = "{theme}" }}\nlocal ns = M.Load("Forvender")', 1)
+src = src.replace('local ns = M.Load("Forvender")', f'\nM.class = "{os.environ.get("CLASS", "DRUID")}"\nForvenderDB = {{ theme = "{theme}", layout = "{os.environ.get("LAYOUT", "full")}" }}\nlocal ns = M.Load("Forvender")', 1)
 branch = '''if r.kind == "Texture" and type(r.tex) == "string" and (r.tex:find("AddOns") or r.tex:find("WHITE8X8")) then
 				local v, c, m, g = r.vertex or { 1, 1, 1, 1 }, r.coord or { 0, 1, 0, 1 }, r.mask, r.gradient
 				out[#out + 1] = ("<img alt='' style='%s' data-art='%s|%s|%s|%.3f|%s|%s|%s|%.2f|%.2f'>"):format(pos, r.tex, table.concat(v, ","), table.concat(c, ","), r:GetEffectiveScale(), r.slice or 0, r.tiled and 1 or 0, m and (m.tex .. "," .. m.slice .. "," .. m:GetEffectiveScale()) or "", g and g[1][4] or 0, g and g[2][4] or 0)

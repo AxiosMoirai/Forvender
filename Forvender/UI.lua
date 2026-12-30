@@ -409,21 +409,38 @@ local function Draw()
 		total = total + width
 		gaps = gaps + (i < #list and hint[2] ~= "" and 1 or 0)
 	end
-	-- Many hints in the narrow window: move them closer together.
-	local gap = math.max(5, math.min(GAP, (Hints.bar:GetWidth() - total - 8) / math.max(gaps, 1)))
-	for i = 1, #list do
-		local button = pool[i]
-		button.space = button.space == GAP and gap or button.space
-		total = total + (i < #list and button.space or 0)
-	end
-	local x = -total / 2
-	for i, button in ipairs(pool) do
-		button:SetShown(i <= #list)
-		if i <= #list then
-			button:ClearAllPoints()
-			button:SetPoint("LEFT", Hints.bar, "CENTER", x, 0)
-			x = x + button:GetWidth() + button.space
+	local room = Hints.bar:GetWidth() - 8
+	local count, start = #list, 1
+	local rows = Hints.bar.lines == 2 and total + gaps * 10 > room and 2 or 1
+	local half = total / rows
+	for line = 1, rows do
+		-- The first of two lines takes about half, but never parts two buttons that share a label.
+		local stop, width, spaces = start - 1, 0, 0
+		while stop < count and (line == rows or width < half or pool[stop].space == 4) do
+			if line < rows and stop >= start and pool[stop].space ~= 4 and width + pool[stop + 1]:GetWidth() + (spaces + 1) * 5 > room then
+				break
+			end
+			stop = stop + 1
+			width = width + pool[stop]:GetWidth()
 		end
+		for i = start, stop - 1 do
+			spaces = spaces + (pool[i].space == GAP and 1 or 0)
+			width = width + (pool[i].space == GAP and 0 or pool[i].space)
+		end
+		-- Many hints in the narrow window: move them closer together.
+		local gap = math.max(5, math.min(GAP, (room - width) / math.max(spaces, 1)))
+		local x = -(width + spaces * gap) / 2
+		for i = start, stop do
+			local button = pool[i]
+			button:ClearAllPoints()
+			button:SetHeight(rows == 2 and 26 or 30)
+			button:SetPoint("LEFT", Hints.bar, "CENTER", x, rows == 2 and (line == 1 and 13 or -13) or 0)
+			x = x + button:GetWidth() + (button.space == GAP and gap or button.space)
+		end
+		start = stop + 1
+	end
+	for i, button in ipairs(pool) do
+		button:SetShown(i <= count)
 	end
 end
 

@@ -255,13 +255,20 @@ local function Show()
 	ui.gridArea:SetShown(UsesGrid())
 	ui.cardArea:SetShown(not UsesGrid())
 	local owner = view.entry and view.entry.vendor
-	ui.face:SetShown(owner ~= nil)
+	local simple = ns.window:IsSimple() -- no room for the face: the name on top, and the buttons on the second line
+	ui.face:SetShown(owner ~= nil and not simple)
 	if owner then
 		DrawFace(ui.face, view.entry.id, owner)
 	end
-	ui.title:SetPoint("TOPLEFT", owner and 68 or 4, owner and -10 or -4)
-	ui.sub:SetPoint("TOPLEFT", owner and 68 or 4, owner and -37 or -HEAD - 14)
-	ui.sub:SetWidth(owner and 640 or 300)
+	if simple then
+		ui.title:SetPoint("TOPLEFT", 4, 0)
+		ui.sub:SetPoint("TOPLEFT", 4, -21)
+		ui.sub:SetWidth(390)
+	else
+		ui.title:SetPoint("TOPLEFT", owner and 68 or 4, owner and -10 or -4)
+		ui.sub:SetPoint("TOPLEFT", owner and 68 or 4, owner and -37 or -HEAD - 14)
+		ui.sub:SetWidth(owner and 640 or 300)
+	end
 	ui.title:SetShown(not root)
 	ui.sub:SetShown(not root)
 	ui.search:SetShown(root)
@@ -394,7 +401,7 @@ end
 
 function Atlas:Build(page)
 	ui = { modes = {} }
-	local width, height = page:GetWidth(), page:GetHeight()
+	local width, height, simple = page:GetWidth(), page:GetHeight(), ns.window:IsSimple()
 	local nothing = function() end
 
 	-- First line: vendors or items and the search box, or the name of what is open.
@@ -419,7 +426,7 @@ function Atlas:Build(page)
 	ui.face = holder:CreateTexture(nil, "ARTWORK")
 	ui.face:SetAllPoints()
 	ui.title = UI.Text(page, 20, "accent")
-	ui.title:SetWidth(width - 330)
+	ui.title:SetWidth(simple and width - 8 or width - 330)
 	ui.title:SetJustifyH("LEFT")
 	ui.title:SetWordWrap(false)
 	ui.sub = UI.Text(page, 13, "dim")
@@ -463,12 +470,12 @@ function Atlas:Build(page)
 	ui.right = UI.Glyph(page, 22, "RB")
 	ui.right:SetPoint("LEFT", ui.zone, "RIGHT", 5, 0)
 	ui.scope:SetPoint("TOPRIGHT", -28 - 180 - 40, y)
-	ui.pin = Kit.Button(page, 120, 28, nothing, MarkFocused)
-	ui.pin:SetPoint("TOPRIGHT", 0, -2)
-	ui.changes = Kit.Button(page, 120, 28, nothing, ShowChanges)
-	ui.changes:SetPoint("TOPRIGHT", -128, -2)
+	ui.pin = Kit.Button(page, simple and 197 or 120, 28, nothing, MarkFocused)
+	ui.pin:SetPoint("TOPRIGHT", 0, simple and y - 2 or -2)
+	ui.changes = Kit.Button(page, simple and 197 or 120, 28, nothing, ShowChanges)
+	ui.changes:SetPoint("TOPRIGHT", simple and -205 or -128, simple and y - 2 or -2)
 
-	local top = HEAD + BAR + 2
+	local top = HEAD + BAR + (simple and 16 or 2)
 	local function Area()
 		local area = CreateFrame("Frame", nil, page)
 		area:SetPoint("TOPLEFT", 0, -top)
@@ -480,8 +487,8 @@ function Atlas:Build(page)
 		FeedPanel()
 		ns.Hints:Refresh()
 	end
-	cards = Kit.Cards(ui.cardArea, 2, 5, { draw = DrawCard, focus = Moved, activate = Activate })
-	cards.pageText:SetPoint("BOTTOMLEFT", ui.cardArea, "TOPLEFT", 4, 12)
+	cards = Kit.Cards(ui.cardArea, simple and 1 or 2, 5, { draw = DrawCard, focus = Moved, activate = Activate })
+	cards.pageText:SetPoint("BOTTOMLEFT", ui.cardArea, "TOPLEFT", 4, simple and 2 or 12)
 	grid = Kit.Grid(ui.gridArea, width, height - top, {
 		focus = Moved, activate = Activate,
 		draw = function(tile, item)
