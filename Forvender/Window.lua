@@ -1409,10 +1409,8 @@ ns.Hints.default = function()
 		list[#list + 1] = { "LB", "" }
 		list[#list + 1] = { "RB", "Category" }
 	end
-	list[#list + 1] = { "LS", "View and sort" }
-	if Layout.HasHeadings(slots) then
-		list[#list + 1] = { "STICK", "Headings" }
-	end
+	list[#list + 1] = { "LS", "View and sort", short = "Sort" }
+	Layout.AddJumpHints(list, pages, slots)
 	AddCompareHint(list)
 	AddBagsHint(list)
 	list[#list + 1] = { "MENU", "Options" }

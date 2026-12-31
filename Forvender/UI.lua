@@ -56,7 +56,7 @@ function UI.DrawHeadings(parent, pool, list)
 	end
 end
 
-local PAGE_GLYPH = 20 -- the stick in front of "Page 1 of 3"
+local PAGE_GLYPH = 24 -- the stick in front of "Page 1 of 3"
 local rulers, hidden = {}, CreateFrame("Frame") -- texts that are only measured
 hidden:Hide()
 local function WidthOf(words, size)
@@ -335,7 +335,7 @@ end
 
 -- The text "Page 1 of 3", with the stick that turns the pages in front of it. The glyph shows while there are pages.
 function UI.PageText(parent, size)
-	local text = UI.Text(parent, size, "dim")
+	local text = UI.Text(parent, size, "text")
 	local glyph = UI.Glyph(parent, PAGE_GLYPH, "STICKPAGE")
 	glyph:SetPoint("RIGHT", text, "LEFT", -4, 0)
 	glyph:Hide()
@@ -361,7 +361,7 @@ local GAP, GLYPH = 18, 24
 -- Without a controller. `click` on a hint is the mouse button that does it on an item; every other hint is a
 -- button to click, with a key in front if there is one. Moving around needs no hint.
 local MOUSE = { LEFT = { "newplayertutorial-icon-mouse-leftbutton", "Click" }, RIGHT = { "newplayertutorial-icon-mouse-rightbutton", "Right" } }
-local MOVES = { LB = true, RB = true, LT = true, RT = true, UP = true, DOWN = true, LEFT = true, RIGHT = true, VIEW = true, STICK = true }
+local MOVES = { LB = true, RB = true, LT = true, RT = true, UP = true, DOWN = true, LEFT = true, RIGHT = true, VIEW = true, STICK = true, STICKPAGE = true }
 
 local function ForMouse(list)
 	local shown = {}
@@ -413,31 +413,38 @@ local function Draw()
 	if not pad then
 		list = ForMouse(list)
 	end
-	local total, gaps = 0, 0
-	for i, hint in ipairs(list) do
-		local button = HintButton(i)
-		button.glyph:SetKey(hint[1])
-		button.label:SetText(hint[2])
-		-- Two buttons that share a label stand close together: { "LB", "" }, { "RB", "Category" }
-		local over = pad and button.glyph.over or 0
-		local front = GLYPH + 6 + over * 2
-		button.glyph:SetPoint("LEFT", over, 0)
-		if pad then
-			button.mouse:Hide()
-			button.word:SetText("")
-		else
-			front = DrawMouse(button, hint)
-		end
-		button.label:ClearAllPoints()
-		button.label:SetPoint("LEFT", front, 0)
-		button.shift = hint.shift
-		local width = hint[2] == "" and GLYPH + over * 2 or front + button.label:GetStringWidth()
-		button.space = hint[2] == "" and 4 or GAP
-		button:SetWidth(width)
-		total = total + width
-		gaps = gaps + (i < #list and hint[2] ~= "" and 1 or 0)
-	end
 	local room = Hints.bar:GetWidth() - 8
+	local total, gaps
+	for try = 1, 2 do -- too wide, even close together: the shorter words
+		local short = try == 2
+		total, gaps = 0, 0
+		for i, hint in ipairs(list) do
+			local button = HintButton(i)
+			button.glyph:SetKey(hint[1])
+			button.label:SetText(short and hint.short or hint[2])
+			-- Two buttons that share a label stand close together: { "LB", "" }, { "RB", "Category" }
+			local over = pad and button.glyph.over or 0
+			local front = GLYPH + 6 + over * 2
+			button.glyph:SetPoint("LEFT", over, 0)
+			if pad then
+				button.mouse:Hide()
+				button.word:SetText("")
+			else
+				front = DrawMouse(button, hint)
+			end
+			button.label:ClearAllPoints()
+			button.label:SetPoint("LEFT", front, 0)
+			button.shift = hint.shift
+			local width = hint[2] == "" and GLYPH + over * 2 or front + button.label:GetStringWidth()
+			button.space = hint[2] == "" and 4 or GAP
+			button:SetWidth(width)
+			total = total + width
+			gaps = gaps + (i < #list and hint[2] ~= "" and 1 or 0)
+		end
+		if total + gaps * 6 <= room * (Hints.bar.lines == 2 and 1.7 or 1) then
+			break
+		end
+	end
 	local count, start = #list, 1
 	local rows = Hints.bar.lines == 2 and total + gaps * 10 > room and 2 or 1
 	local half = total / rows

@@ -7,7 +7,7 @@
 -- the same content; if an addon was off for a while its copy is older, and the stamp tells.
 --
 -- An addon joins with Shared:Register, see HANDOVER.md for what it passes along.
-local VERSION = 1
+local VERSION = 2
 
 local Shared = AxiosMoiraiShared or { members = {} }
 AxiosMoiraiShared = Shared
@@ -21,7 +21,7 @@ local KEYS = { theme = "forever", border = "theme", classLook = "own", classColo
 Shared.KEYS = KEYS
 
 local ICON = "Interface\\Icons\\INV_Misc_Gear_01"
-Shared.NAME = "Addon Settings"
+Shared.NAME = "MoiraiPad" -- the name of the suite, after Axios Moirai
 
 ---------------------------------------------------------------------------------------------------------------
 -- What is saved: { stamp, settings, characters = { [name-realm] = { on, settings } }, joined = { [addon] = true },
