@@ -76,6 +76,8 @@ To update, delete the old `Forvender` folder in `AddOns` first, then do the same
 | Bumpers | Previous or next tab |
 | Triggers | Previous or next category. Options can swap these with the bumpers |
 | Left stick, pressed | Grid or list, sorting and filters |
+| Right stick, up and down | Jump to the next or previous heading, for example from Food to Drinks |
+| Right stick, left and right | Turn the page |
 | Right stick, pressed | Show or hide what you wear, when you are on gear |
 | Menu (Options) | Options |
 | View (Select) | Move between the vendor and your bags |
@@ -109,6 +111,15 @@ switches back. Your choice is remembered for the next vendor.
 
 In the gamepad interface, turning "Open bags with the vendor" back on takes a `/reload`. While that option is off, so does
 switching to the game's window.
+
+### The MoiraiPad button
+
+With Forvender alone, its options open from the coin button at the minimap, as above. With two or more of Axios Moirai's
+addons turned on, there is one gear button at the minimap instead, called **MoiraiPad**. It opens one page for all of them:
+themes, borders and controller buttons set once for every addon, and a group for each addon's own settings. An addon can
+also keep its own look. `/forvender` opens the same page, and at a vendor the button opens Forvender's own options.
+
+There is nothing extra to install.
 
 ## Works with other addons
 

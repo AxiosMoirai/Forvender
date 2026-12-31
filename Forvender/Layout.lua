@@ -534,6 +534,16 @@ function Layout.HasHeadings(slots)
 	return slots[1] ~= nil and slots[#slots].group ~= slots[1].group
 end
 
+-- Adds what the right stick does to a list of button hints.
+function Layout.AddJumpHints(list, pages, slots)
+	if #pages > 1 then
+		list[#list + 1] = { "STICKPAGE", "Page" }
+	end
+	if Layout.HasHeadings(slots) then
+		list[#list + 1] = { "STICK", "Heading" }
+	end
+end
+
 -- True when there is more than one page or heading.
 function Layout.HasJumps(pages, slots)
 	return #pages > 1 or Layout.HasHeadings(slots)

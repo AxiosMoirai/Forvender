@@ -223,9 +223,7 @@ function Kit.Grid(parent, width, height, on)
 	end
 
 	function grid:AddHint(list)
-		if ns.Layout.HasHeadings(self.slots) then
-			list[#list + 1] = { "STICK", "Headings" }
-		end
+		ns.Layout.AddJumpHints(list, self.pages, self.slots)
 	end
 
 	function grid:Jump(key)
@@ -359,6 +357,12 @@ function Kit.Cards(parent, columns, rows, on)
 			return true
 		end
 		return false
+	end
+
+	function cards:AddHint(list)
+		if self:UsesStick() then
+			list[#list + 1] = { "STICKPAGE", "Page" }
+		end
 	end
 
 	function cards:UsesStick()

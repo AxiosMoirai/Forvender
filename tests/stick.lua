@@ -31,12 +31,18 @@ test("nothing behind the picker, the options and a question", function()
 	visit("inn"); local at = name(); M.Press("A"); eq(win.pickerSlot:IsShown(), true); eq(flick("DOWN"), false); M.Press("B"); eq(name(), at); ns.Options:Open(); flick("RIGHT"); M.Press("B"); eq(name(), at)
 end)
 test("the hints: headings only where there are some", function()
-	visit("inn"); assert(text("Headings")); win:Hide(); M.stock = { M.stock[2] }; M.Talk(); M.Tick(.3); assert(not text("Headings"))
+	visit("inn"); assert(text("Heading")); win:Hide(); M.stock = { M.stock[2] }; M.Talk(); M.Tick(.3); assert(not text("Heading"))
+end)
+test("every hint fits in its bar, also with all of them there", function()
+	win:Hide(); M.Tailor(); local gear = M.stock; M.Shop("trade"); for _, s in ipairs(M.stock) do gear[#gear + 1] = s end; M.stock = gear; ns.db.compare = false
+	for _, layout in ipairs({ "full", "simple" }) do win:Hide(); ns.db.layout = layout; M.Talk(); M.Tick(.3); assert(text("Page")); assert(text("Heading")); assert(text("Compare"))
+		local left, _, width = win.hints:Rect(); for _, r in ipairs(M.regions) do if r.parent == win.hints and r.glyph and r:IsVisible() then local l, _, w = r:Rect(); assert(l >= left - 1 and l + w <= left + width + 1, layout .. " " .. r.label.text) end end
+	end ns.db.layout, ns.db.compare = "full", true
 end)
 test("from the category column", function() visit("hunter"); M.Press("LEFT"); eq(ns:GetFocusedItem(), nil); flick("DOWN"); eq(name(), "Heavy Brown Bag") end)
 test("the other tabs", function()
 	visit("inn"); for _, tab in ipairs({ "sell", "buyback", "service", "junk", "history", "atlas" }) do win:SetTab(tab); for _, way in ipairs({ "DOWN", "RIGHT", "UP", "LEFT" }) do flick(way) end end
-	win:SetTab("junk"); M.Tick(.1); assert(text("Headings")); local at = name(); flick("DOWN"); assert(name() ~= at); flick("UP"); eq(name(), at)
+	win:SetTab("junk"); M.Tick(.1); assert(text("Heading")); local at = name(); flick("DOWN"); assert(name() ~= at); flick("UP"); eq(name(), at)
 end)
 for _, set in ipairs({ "generic", "xbox", "playstation", "auto" }) do test("pictures: " .. set, function() ns.db.buttons = set; ns.db.layout = "simple"; visit("trade"); assert(text("Page 1 of 2")) end) end
 print(("%d passed, %d failed"):format(passed, failed)); os.exit(failed == 0 and 0 or 1)

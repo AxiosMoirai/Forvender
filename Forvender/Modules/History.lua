@@ -477,6 +477,7 @@ function History:Hints()
 	if #Log().entries > 0 then
 		hints[3] = { "Y", "Clear" }
 	end
+	cards:AddHint(hints)
 	return hints
 end
 

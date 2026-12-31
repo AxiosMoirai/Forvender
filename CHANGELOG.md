@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## 0.19.1 (December 31)
+
+- Clearer hints for the right stick: "Page" and "Heading" are both named among the button hints at the bottom, on every tab that has them and in the options. The page number is brighter, with a larger stick in front of it.
+- In the Simple layout and wherever else it gets tight, the hint "View and sort" is just "Sort", so that all of them fit.
+- The settings page and minimap button that our addons share are now called MoiraiPad.
+
 ## 0.19.0 (December 31)
 
 - The right stick is the quick way around: up and down jumps to the next or previous heading, for example from Food to Drinks, also across pages; left and right turns the page. Hold it to keep going. It works in the grid, the list, the Simple layout, on every tab and in the options. While there is something to jump to, the right stick doesn't turn the camera.

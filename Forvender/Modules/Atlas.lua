@@ -582,9 +582,7 @@ function Atlas:Hints()
 	elseif kind == "vendor" and #Top().entry.vendor.changes > 0 then
 		list[#list + 1] = { "Y", "Changes" }
 	end
-	if UsesGrid() then
-		grid:AddHint(list)
-	end
+	(UsesGrid() and grid or cards):AddHint(list)
 	if not root then
 		list[#list + 1] = { "B", "Back" }
 	end

@@ -409,6 +409,9 @@ function SetHints()
 	if row and row.press then
 		hints[#hints + 1] = { "A", row.verb }
 	end
+	if Options:UsesStick() then
+		hints[#hints + 1] = { "STICKPAGE", "Page" }
+	end
 	hints[#hints + 1] = { "B", slot == ns.window.optionsSlot and "Back" or "Close" }
 	ns.Hints:Set(hints)
 end
