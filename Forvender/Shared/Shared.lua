@@ -7,7 +7,7 @@
 -- the same content; if an addon was off for a while its copy is older, and the stamp tells.
 --
 -- An addon joins with Shared:Register, see HANDOVER.md for what it passes along.
-local VERSION = 2
+local VERSION = 3
 
 local Shared = AxiosMoiraiShared or { members = {} }
 AxiosMoiraiShared = Shared
@@ -367,6 +367,32 @@ function Shared:PlaceButtons()
 end
 
 ---------------------------------------------------------------------------------------------------------------
+-- Chat commands
+---------------------------------------------------------------------------------------------------------------
+
+-- Whether the game or another addon already has this command.
+local function Taken(command)
+	for name, value in pairs(_G) do
+		if type(name) == "string" and name:find("^SLASH_") and type(value) == "string" and value:lower() == command then
+			return true
+		end
+	end
+	return false
+end
+
+-- /moiraipad, and /mp if it is free. Only with several of our addons: alone, each has its own command.
+function Shared:AddCommands()
+	if self:Several() and not SlashCmdList.MOIRAIPAD then
+		local short = not Taken("/mp") -- looked up before ours are there
+		SLASH_MOIRAIPAD1 = "/moiraipad"
+		if short then
+			SLASH_MOIRAIPAD2 = "/mp"
+		end
+		SlashCmdList.MOIRAIPAD = function() Shared:Click() end
+	end
+end
+
+---------------------------------------------------------------------------------------------------------------
 
 -- This frame is made before the addons make theirs, so at PLAYER_LOGIN it comes first and they find everything decided.
 Shared.frame = Shared.frame or CreateFrame("Frame")
@@ -380,6 +406,7 @@ Shared.frame:SetScript("OnEvent", function(_, event)
 			Join(Shared.saved, member)
 		end
 		Shared:PlaceButtons()
+		Shared:AddCommands()
 	else -- just before the game writes the files
 		Shared.saved.stamp = time()
 		AxiosMoiraiSharedDB = Shared.saved
