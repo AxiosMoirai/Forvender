@@ -143,6 +143,11 @@ test("by type: one-handed, two-handed, ranged, other; each by level, whatever th
 		eq(table.concat(order, ", "), "Mining Pick, Skinning Knife, Gleaming Claymore, Fishing Pole"); end
 	ns.db.view, ns.db.sort = "grid", "vendor"; open(); assert(not visible("ONE-HANDED")); M.items[12].subclass, M.items[13].subclass, M.items[22].subclass, M.items[23].subclass = unpack(was, 1, 4)
 end)
+test("pages always come to an end, however low they are, and a hair less room changes nothing", function()
+	local L = ns.Layout; local function lay(n, height, section) local g = { name = "Axes", section = section, items = {} }; for i = 1, n do g.items[i] = { key = i } end return L.Paginate({ g }, { columns = 4, cellWidth = 67, height = height, header = 24, label = 19, gap = 6, cellHeight = 78 }) end
+	for _, height in ipairs({ 0, 50, 101, 102, 300 }) do for _, section in ipairs({ false, "One-handed" }) do local p, s = lay(9, height, section or nil); eq(#s, 9); assert(#p <= 3); for _, page in ipairs(p) do assert(#page.lines > 0) end end end
+	eq(#lay(8, 180), 1); eq(#lay(8, 179.99), 1); eq(#lay(8, 179), 2)
+end)
 test("small groups share a row: no overlaps, no lost room, the D-pad reaches everything", function()
 	local L = ns.Layout; local function G(name, n) local g = { name = name, items = {} }; for i = 1, n do g.items[i] = { key = name .. i } end return g end
 	local function lay(groups, o) o = o or {}; return L.Paginate(groups, { columns = o.columns or 8, cellWidth = 67, height = o.height or 420, header = 22, gap = 6, cellHeight = 78, reserve = o.reserve, headingWidth = function(g) return #g.name * 10 + 18 end }) end

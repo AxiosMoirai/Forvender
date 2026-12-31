@@ -75,7 +75,7 @@ local ROWS = {
 	{ section = "filter", key = "view", name = "Show items as", values = { "grid", "list" }, labels = { "Grid", "List with names" } },
 	{ section = "filter", key = "sort", name = "Sort by", values = { "type", "name", "level", "price", "quality", "vendor" },
 		labels = { "Type", "Name", "Item level", "Price", "Rarity", "Vendor's own order" },
-		help = "Type puts one-handed weapons first, then two-handed, then ranged. Armor goes by where you wear it. Weapons and Armor also have a heading for each." },
+		help = "Type puts one-handed weapons first, then two-handed, then ranged. Armor goes by where you wear it. Food, drinks, reagents, trade goods and the rest go by what they are for, the best you can use first." },
 	{ section = "filter", atVendor = true, key = "kind", name = "Only this type", fill = FillKinds },
 	-- The game does this one and remembers it until the next vendor, hence get and set.
 	{ section = "filter", atVendor = true, name = "Show gear for", fill = FillGear, help = "For the Buy tab. Every class also lists what the vendor hides from you.",

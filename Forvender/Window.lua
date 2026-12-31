@@ -43,6 +43,8 @@ local only -- the category that holds everything here: then there is no "All", a
 local wasAll -- it stands in for "All", which comes back when a second kind of item does
 local zone = "grid" -- what the D-pad moves in: "grid" or "side"
 local items, groups, pages, slots = {}, {}, {}, {}
+local touched -- true once something was pressed or pointed at since the tab opened
+local held -- the order of the vendor's goods, kept while someone chooses: { [key] = { n, itemID, shelf, meal } }
 local visible = {} -- the items the filters let through, sorted
 local sets = {} -- armor that belongs together, from Layout.Sets: a category of its own, besides Armor
 local best -- on the Sell tab: what Forever Profiteer would sell here, from Modules/Profiteer.lua
@@ -583,6 +585,12 @@ local function SelectCategory(key)
 	for _, group in ipairs(groups) do
 		if (key == "weapons" or key == "armor") and group.key == key and ns.db.sort == "type" then
 			shown = key == "weapons" and Layout.ByHandAndType(group) or Layout.ByPlace(group)
+		elseif group.key == key and ns.db.sort == "type" and key ~= "junk" and key ~= "refund" and tab ~= "buyback" then
+			shown = Layout.ByShelf(group)
+		elseif key == "all" and group.key == "use" and ns.db.sort == "type" then
+			for _, meal in ipairs(Layout.ByMeal(group)) do
+				shown[#shown + 1] = meal
+			end
 		elseif key == "all" and group.key == "weapons" and ns.db.sort == "type" then
 			for _, hand in ipairs(Layout.ByHand(group)) do
 				shown[#shown + 1] = hand
@@ -738,6 +746,7 @@ local function Tile(i)
 	tile:SetScript("OnEnter", function(self)
 		-- Turning a page with the controller can slide a tile under a resting mouse; that is not a hover.
 		if not ns.Input:MouseIsResting() and (self.slot ~= focus or zone ~= "grid") then
+			touched = true
 			FocusSlot(self.slot)
 		end
 	end)
@@ -911,6 +920,31 @@ end
 
 local READERS = { buy = Items.Buy, sell = function() return Items.Sell(true) end, buyback = Items.Buyback }
 
+-- Item data can arrive while someone is already choosing. From the first press or hover on, and once all of it is there,
+-- the vendor's goods stay in the order they are in.
+local function KeepOrder(list)
+	if held and (held.loaded or touched) and held.sort == ns.db.sort and held.count == #list then
+		local same = true
+		for _, item in ipairs(list) do
+			local was = held[item.key]
+			same = same and was ~= nil and was.itemID == item.itemID
+		end
+		if same then
+			table.sort(list, function(a, b) return held[a.key].n < held[b.key].n end)
+			for _, item in ipairs(list) do
+				item.shelf, item.meal = held[item.key].shelf, held[item.key].meal
+			end
+			return list
+		end
+	end
+	held = { sort = ns.db.sort, count = #list, loaded = true }
+	for n, item in ipairs(list) do
+		held[item.key] = { n = n, itemID = item.itemID, shelf = item.shelf, meal = item.meal }
+		held.loaded = held.loaded and not Items.waiting[item.itemID or 0]
+	end
+	return list
+end
+
 -- Reads everything again and keeps the focus where it was: on the same item, or on the one that took its
 -- place in the order when it is gone.
 function window:Refresh()
@@ -918,7 +952,7 @@ function window:Refresh()
 	if not self:IsShown() and not self.opening then
 		return -- a setting changed without a vendor
 	end
-	local oldKey, oldPlace = focus and focus.item.key, focus and focus.n or 1
+	local oldKey, oldPlace = focus and touched and focus.item.key, focus and touched and focus.n or 1
 	local oldSide = side[sideRow] and side[sideRow].key
 
 	Arrange()
@@ -939,7 +973,13 @@ function window:Refresh()
 	end
 
 	items = READERS[tab]()
-	visible = tab == "buyback" and items or Layout.Sort(Layout.Filter(items, ns.db), ns.db.sort)
+	if tab == "buyback" then
+		visible = items
+	elseif tab == "buy" then
+		visible = Layout.Filter(KeepOrder(Layout.Sort(items, ns.db.sort)), ns.db)
+	else
+		visible = Layout.Sort(Layout.Filter(items, ns.db), ns.db.sort)
+	end
 	if #visible < #items or tab == "buy" and GearChanged() then
 		empty:SetText("Your filters hide everything here.")
 	end
@@ -1031,7 +1071,7 @@ local function OpenTab(key)
 	end
 	tab, custom, customItem, customOwner = key, nil, nil, nil
 	category, wasAll, zone, focus, sideRow = "all", nil, "grid", nil, 1
-	drawer.pulled = nil
+	drawer.pulled, touched, held = nil, nil, nil
 	ns.db.kind = "all" -- each tab has its own types
 	dirty = nil
 	for _, info in ipairs(TABS) do
@@ -1212,6 +1252,7 @@ local function Activate(item)
 end
 
 function window:OnButton(key, isRepeat)
+	touched = true
 	local item = ns:GetFocusedItem()
 	if key == "MENU" then
 		if not isRepeat then

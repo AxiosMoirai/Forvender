@@ -182,6 +182,8 @@ function HandleModifiedItemClick() return false end
 function GetCursorPosition() return M.cx or 0, M.cy or 0 end
 function GetTime() return M.time end
 function StaticPopup_IsAnyDialogShown() return M.popup or false end
+C_Spell = C_Spell or {}; C_Spell.GetSpellName = function(id) return ({ [433] = "Food", [430] = "Drink", [11007] = "Weak Alcohol", [11008] = "Standard Alcohol", [11009] = "Strong Alcohol", [11629] = "Potent Alcohol" })[id] end
+function UnitLevel() return M.level or 60 end
 function UnitClass() return "Druid", M.class or "DRUID" end
 function UnitName() return "Zarena Cromwind" end
 function GetRealmName() return "Forever" end
@@ -202,7 +204,8 @@ local function idOf(x) return type(x) == "number" and x or tonumber(tostring(x):
 local function link(id) return ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(id, M.items[id].name) end
 C_Item = {
 	IsDressableItemByID = function(x) local i = M.items[idOf(x)]; return i ~= nil and (i.class == 2 or i.class == 4) end,
-	GetItemInfo = function(x) local i = M.items[idOf(x)]; if i and not i.unloaded then return i.name, link(i.id), i.quality, i.level or 1, 1, "", i.sub or "Item", i.stack, i.loc or "", i.id, i.sell, i.class, i.subclass or 0, 0, 0, i.set, false end end,
+	GetItemInfo = function(x) local i = M.items[idOf(x)]; if i and not i.unloaded then return i.name, link(i.id), i.quality, i.level or 1, i.needs or 0, "", i.sub or "Item", i.stack, i.loc or "", i.id, i.sell, i.class, i.subclass or 0, 0, 0, i.set, false end end,
+	GetItemSpell = function(x) local i = M.items[idOf(x)]; if i and i.spell and not i.unloaded then return i.spell, i.spellID or 1 end end,
 	GetItemSetInfo = function(id) return M.sets and M.sets[id] or "" end,
 	GetItemStats = function(l) return M.items[idOf(l)].stats end,
 	GetItemInfoInstant = function(x) local i = M.items[idOf(x)]; if i then return i.id, "", "", i.loc or "", i.id, i.class, i.subclass or 0 end end,
@@ -359,6 +362,31 @@ function M.Tailor()
 		Add(n .. " Belt", "WAIST", l - 5, l * 30); Add(n .. " Vest", "CHEST", l, l * 103); Add(n .. " Gloves", "HAND", l - 3, l * 41); Add(n .. " " .. s[3], "FEET", l - 4, l * 55); Add(n .. " Bracers", "WRIST", l - 4, l * 33); Add(n .. " Pants", "LEGS", l - 1, l * 97)
 	end
 	Add("Embroidered Hat", "HEAD", 23, 2417); Add("Linen Cloak", "CLOAK", 9, 180); Add("Brown Linen Shirt", "BODY", 1, 50)
+end
+
+-- Whole shops, with the real item ids. { id, name, class, subclass, item level, level it takes, spell, price }
+local function Food(id, name, need, price) return { id, name, 0, 5, need < 5 and 5 or need + 10, need, "Food", price or need * 20 + 25 } end
+local function Drink(id, name, need) return { id, name, 0, 5, need < 5 and 5 or need + 10, need, "Drink", need * 20 + 25 } end
+M.shops = {
+	inn = { { 2723, "Bottle of Dalaran Noir", 0, 5, 1, 0, "Weak Alcohol", 50 }, Food(4601, "Soft Banana Bread", 35), Drink(1179, "Ice Cold Milk", 5), Food(4540, "Tough Hunk of Bread", 1), Drink(1645, "Moonberry Juice", 35),
+		Food(4541, "Freshly Baked Bread", 5), Drink(159, "Refreshing Spring Water", 1), Food(4542, "Moist Cornbread", 15), Drink(1205, "Melon Juice", 15), Food(4544, "Mulgore Spice Bread", 25), Drink(1708, "Sweet Nectar", 25),
+		{ 2593, "Flask of Stormwind Tawny", 0, 5, 15, 0, "Standard Alcohol", 150 }, Food(8950, "Homemade Cherry Pie", 45), Drink(8766, "Morning Glory Dew", 45) },
+	reagents = { { 17030, "Ankh", 15, 1, 30, 0, nil, 2000 }, { 17028, "Holy Candle", 15, 1, 48, 0, nil, 700 }, { 17029, "Sacred Candle", 15, 1, 56, 0, nil, 1000 }, { 17034, "Maple Seed", 15, 1, 20, 0, nil, 200 }, { 17021, "Wild Berries", 15, 1, 50, 0, nil, 700 },
+		{ 17026, "Wild Thornroot", 15, 1, 60, 0, nil, 1000 }, { 17031, "Rune of Teleportation", 15, 1, 20, 0, nil, 1000 }, { 17032, "Rune of Portals", 15, 1, 40, 0, nil, 2000 }, { 17020, "Arcane Powder", 15, 1, 56, 0, nil, 1000 }, { 17033, "Symbol of Divinity", 15, 1, 30, 0, nil, 2000 },
+		{ 21177, "Symbol of Kings", 15, 1, 52, 0, nil, 3000 }, { 5565, "Infernal Stone", 15, 1, 50, 0, nil, 5000 }, { 16583, "Demonic Figurine", 15, 1, 60, 0, nil, 10000 }, { 5140, "Flash Powder", 15, 1, 20, 0, nil, 25 } },
+	trade = { { 2901, "Mining Pick", 2, 14, 4, 0, nil, 81 }, { 5956, "Blacksmith Hammer", 2, 14, 5, 0, nil, 16 }, { 7005, "Skinning Knife", 2, 15, 4, 0, nil, 82 }, { 6256, "Fishing Pole", 2, 20, 1, 0, nil, 23 }, { 2320, "Coarse Thread", 7, 0, 5, 0, nil, 10 }, { 8343, "Heavy Silken Thread", 7, 0, 40, 0, nil, 2000 },
+		{ 2321, "Fine Thread", 7, 0, 10, 0, nil, 100 }, { 4291, "Silken Thread", 7, 0, 20, 0, nil, 500 }, { 2604, "Red Dye", 7, 0, 10, 0, nil, 50 }, { 2324, "Bleach", 7, 0, 5, 0, nil, 25 }, { 2325, "Black Dye", 7, 0, 25, 0, nil, 1000 }, { 3371, "Empty Vial", 7, 0, 1, 0, nil, 20 }, { 3372, "Leaded Vial", 7, 0, 20, 0, nil, 200 },
+		{ 8925, "Crystal Vial", 7, 0, 40, 0, nil, 2500 }, { 2678, "Mild Spices", 7, 0, 1, 0, nil, 10 }, { 2692, "Hot Spices", 7, 0, 15, 0, nil, 40 }, { 4289, "Salt", 7, 0, 15, 0, nil, 50 }, { 6530, "Nightcrawlers", 7, 0, 10, 0, nil, 100 }, { 6529, "Shiny Bauble", 7, 0, 5, 0, nil, 50 },
+		{ 2880, "Weak Flux", 7, 0, 10, 0, nil, 100 }, { 3857, "Coal", 7, 0, 30, 0, nil, 500 }, { 3466, "Strong Flux", 7, 0, 30, 0, nil, 2000 }, { 4399, "Wooden Stock", 7, 0, 20, 0, nil, 200 }, { 990001, "Odd Bobbin", 7, 0, 5, 0, nil, 200 } },
+	hunter = { { 2512, "Rough Arrow", 6, 2, 5, 1, nil, 10 }, { 2515, "Sharp Arrow", 6, 2, 15, 10, nil, 50 }, { 3030, "Razor Arrow", 6, 2, 30, 25, nil, 300 }, { 11285, "Jagged Arrow", 6, 2, 45, 40, nil, 1000 }, { 2516, "Light Shot", 6, 3, 5, 1, nil, 10 }, { 2519, "Heavy Shot", 6, 3, 15, 10, nil, 50 }, { 3033, "Solid Shot", 6, 3, 30, 25, nil, 300 },
+		{ 5439, "Small Quiver", 11, 2, 1, 1, nil, 100 }, { 7278, "Light Leather Quiver", 11, 2, 1, 1, nil, 100 }, { 5441, "Small Shot Pouch", 11, 3, 1, 1, nil, 100 }, { 4496, "Small Brown Pouch", 1, 0, 5, 0, nil, 500 }, { 4498, "Brown Leather Satchel", 1, 0, 15, 0, nil, 2500 }, { 4497, "Heavy Brown Bag", 1, 0, 25, 0, nil, 20000 } },
+}
+function M.Shop(name)
+	M.stock = {}
+	for _, x in ipairs(M.shops[name]) do
+		local id = x[1]; M.Item(id, x[2], x[3], 1, math.floor(x[8] / 4), 20); local i = M.items[id]; i.subclass, i.level, i.needs, i.spell = x[4], x[5], x[6], x[7]
+		M.stock[#M.stock + 1] = { id = id, price = x[8] }
+	end
 end
 
 function M.World()

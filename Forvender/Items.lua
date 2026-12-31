@@ -4,6 +4,7 @@ local ADDON, ns = ...
 
 local Items = {}
 ns.Items = Items
+local Layout = ns.Layout
 
 local GetInfo, GetInstant = C_Item.GetItemInfo, C_Item.GetItemInfoInstant
 
@@ -15,6 +16,56 @@ local function IsGrey(item)
 	return item.quality == 0
 end
 Items.IsJunk = IsGrey
+
+-- Food, drinks and alcohol are told apart by the name of the spell that using them casts. Comparing it with the name of
+-- a spell known to be of that kind works in every language.
+local MEAL_SPELLS = { food = { 433 }, drink = { 430 }, alcohol = { 11007, 11008, 11009, 11629 } }
+local meals
+
+local function MealOf(itemID)
+	local spell, id = C_Item.GetItemSpell(itemID)
+	if not spell then
+		return nil
+	end
+	if not meals then
+		local names, complete = {}, true
+		for meal, spells in pairs(MEAL_SPELLS) do
+			for _, known in ipairs(spells) do
+				local name = C_Spell.GetSpellName(known)
+				names[known], complete = meal, complete and name ~= nil
+				if name and name ~= "" then
+					names[name] = meal
+				end
+			end
+		end
+		if not complete then
+			return names[id] or names[spell]
+		end
+		meals = names
+	end
+	return meals[id] or meals[spell]
+end
+
+local function Try(owner, method, itemID)
+	local ok, result = pcall(function() return owner[method](itemID) end)
+	return ok and result or nil
+end
+
+-- What sorting needs to know about anything that isn't worn: the level it takes, its item level and what it is for.
+function Items.Facts(item, classID, subclassID)
+	Layout.class, Layout.level = select(2, UnitClass("player")), UnitLevel("player")
+	if not item.itemID then
+		return
+	end
+	local _, _, _, level, needs = GetInfo(item.itemID)
+	item.itemLevel, item.needs = level, needs
+	if classID == 0 then
+		item.meal = MealOf(item.itemID)
+	elseif classID == 15 then
+		item.pet = (subclassID == 5 or Try(C_MountJournal, "GetMountFromItem", item.itemID)) and "mount"
+			or (subclassID == 2 or Try(C_PetJournal, "GetPetInfoByItemID", item.itemID)) and "pet" or nil
+	end
+end
 
 local function Describe(item, selling)
 	local classID, subclassID, _
@@ -31,7 +82,8 @@ local function Describe(item, selling)
 	item.classID, item.subclassID = classID or 99, subclassID or 0
 	item.kind, item.level = Items.Kind(item)
 	-- Only when selling: a vendor's own grey goods belong with their kind.
-	item.category = ns.Layout.CategoryOf(classID, selling and Items.IsJunk(item))
+	item.category = Layout.CategoryOf(classID, selling and Items.IsJunk(item), item.itemID, subclassID)
+	Items.Facts(item, classID, subclassID)
 	return item
 end
 

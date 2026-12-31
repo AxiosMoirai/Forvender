@@ -2,6 +2,16 @@
 
 All dates are 2026.
 
+## 0.18.0 (December 31)
+
+- Food, drinks and alcohol have their own headings, also under All. Within each, the best your character can use comes first, down to the weakest, and then what you are still too low for.
+- Every other kind of shop has headings by what things are for: tools, thread, dyes, vials, spices, fishing, coal and flux; potions, scrolls and bandages; arrows and bullets; recipes by profession; bags; mounts and pets.
+- Class reagents have a category of their own, "Reagents", with a heading per class and your own class first.
+- Mining picks, skinning knives, hammers and fishing poles from trade vendors are under Trade Goods, with the tools, instead of under Weapons.
+- What a vendor sells stays where it is once you start choosing, even if the game sends some of the item data late.
+- The Vendor Log lists a vendor's goods in the same order.
+- A safeguard: in a very low window, laying out the items could go on forever and freeze the game. No window of ours is that low.
+
 ## 0.17.1 (December 30)
 
 - Where everything is one kind of thing, such as at a vendor who only sells armor, there is no "All" anymore. That one category
