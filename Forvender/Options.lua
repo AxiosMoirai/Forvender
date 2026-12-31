@@ -60,6 +60,9 @@ end
 local ROWS = {
 	{ section = "look", key = "layout", name = "Layout", changesRows = true, values = { "full", "simple" }, labels = { "Full", "Simple" },
 		help = "Simple is a small window: item details in a tooltip beside it, and the categories in a list that opens with left." },
+	{ section = "look", key = "follow", name = "Look and buttons", changesRows = true, values = { true, false }, labels = { "Shared by all addons", "Its own" },
+		when = function() return AxiosMoiraiShared:Several() end,
+		help = "Shared: a theme, border or button setting you change here changes in all our addons." },
 	ns.Skin.optionRow,
 	ns.Skin.classRow,
 	ns.Skin.colorRow,
@@ -189,6 +192,24 @@ local function OpenSection(i, at)
 	end
 end
 
+-- For the shared page of all our addons: the sections, and what is in one of them.
+function Options:Sections()
+	return SECTIONS
+end
+
+function Options:Rows(key)
+	local list = {}
+	for _, row in ipairs(ROWS) do
+		if (row.section or "look") == key and not row.atVendor and (not row.when or row.when()) then
+			if row.fill then
+				row:fill()
+			end
+			list[#list + 1] = row
+		end
+	end
+	return list
+end
+
 local Draw, Change, Press, SetHints
 
 local function Select(i)
@@ -256,6 +277,27 @@ local function Arrange()
 	help:SetWidth(slot:GetWidth() - SIDE - (small and 36 or 40))
 end
 
+-- What a row says about its setting.
+function Options:Show(row)
+	local current = Current(row)
+	for v, value in ipairs(row.values) do
+		if value == current then
+			return row.labels[v]
+		end
+	end
+	return tostring(current)
+end
+
+-- The text below the rows, and whether it is worth a brighter colour. armed, done: its button was pressed once, or twice.
+function Options:Help(row, armed, done)
+	local other = Handler(row)
+	if other then
+		return other .. (self:Value(row.key) == row.off and " already does this, so it is off here. You can still turn it on."
+			or " does this too, so it may happen twice."), true
+	end
+	return armed and row.ask or done and row.done or row.help, armed
+end
+
 function Draw()
 	if small ~= (slot:GetWidth() < 500) then
 		Arrange()
@@ -266,7 +308,7 @@ function Draw()
 		button.name:SetThemeColor(i == section and "accent" or "text")
 	end
 	local fit, before = PageOf(selected)
-	pageText:SetText(#rows > fit and ("Page %d of %d"):format(before / fit + 1, math.ceil(#rows / fit)) or "")
+	pageText:SetPages(before / fit + 1, math.ceil(#rows / fit))
 	for n = 1, math.max(fit, #lines) do
 		local i = before + n
 		local row = n <= fit and rows[i]
@@ -275,29 +317,19 @@ function Draw()
 			line:SetShown(row and true or false)
 		end
 		if row then
-			local current = Current(row)
 			line.row = i
 			line.name:SetText(row.name)
 			line.name:SetThemeColor(i == selected and "accent" or "text")
 			line.focus:SetShown(i == selected)
-			local label = tostring(current)
-			for v, value in ipairs(row.values) do
-				if value == current then
-					label = row.labels[v]
-				end
-			end
-			line.value:SetText("<  " .. label .. "  >")
+			line.value:SetText("<  " .. Options:Show(row) .. "  >")
 		end
 	end
-	local row = rows[selected]
-	local other = row and Handler(row)
-	if other then
-		local off = Options:Value(row.key) == row.off
-		help:SetText(other .. (off and " already does this, so it is off here. You can still turn it on." or " does this too, so it may happen twice."))
-	else
-		help:SetText(row and (armed and row.ask or copied and row.done or row.help) or "")
+	local text, important
+	if rows[selected] then
+		text, important = Options:Help(rows[selected], armed, copied)
 	end
-	help:SetThemeColor((other or armed) and "accent" or "dim")
+	help:SetText(text or "")
+	help:SetThemeColor(important and "accent" or "dim")
 	SetHints()
 end
 
@@ -333,12 +365,8 @@ function Press()
 	end
 end
 
-function Change(i, step)
-	local row = rows[i]
-	if not row then
-		return
-	end
-	armed, copied = nil, nil
+-- Sets a row to its next value, without drawing anything.
+function Options:Step(row, step)
 	local current, at = Current(row), 1
 	for v, value in ipairs(row.values) do
 		if value == current then
@@ -361,7 +389,15 @@ function Change(i, step)
 	if row.onChange then
 		row.onChange(new)
 	end
-	Changed(row)
+end
+
+function Change(i, step)
+	local row = rows[i]
+	if row then
+		armed, copied = nil, nil
+		Options:Step(row, step)
+		Changed(row)
+	end
 end
 
 function SetHints()
@@ -389,7 +425,7 @@ local function Build()
 	before, after = UI.Glyph(root, 24, "LB"), UI.Glyph(root, 24, "RB")
 	before:SetPoint("TOPLEFT", 14, -14)
 	after:SetPoint("LEFT", title, "RIGHT", 12, 0)
-	pageText = UI.Text(root, 14, "dim")
+	pageText = UI.PageText(root, 14)
 	pageText:SetPoint("TOPRIGHT", -20, -22)
 	help = UI.Text(root, 15, "dim")
 	help:SetJustifyH("LEFT")
@@ -421,7 +457,21 @@ function Options:ClearFilters()
 	ns.window:ResetGear()
 end
 
+function Options:UsesStick()
+	local fit = PageOf(selected)
+	return #rows > fit
+end
+
 function Options:OnButton(key, isRepeat)
+	if ns.Layout.JUMPS[key] then -- no headings here, so every way turns the page
+		local fit, before = PageOf(selected)
+		local first = before + 1 + ((key == "NEXT" or key == "NEXTPAGE") and fit or -fit)
+		if rows[first] then
+			Select(first)
+			Draw()
+		end
+		return
+	end
 	if key == "UP" or key == "DOWN" then
 		Select((selected - 1 + (key == "UP" and -1 or 1)) % #rows + 1)
 		Draw()
@@ -503,7 +553,9 @@ end
 
 -- From the minimap, the addon list or a chat command: opens them wherever you are, or closes them.
 function Options:Toggle()
-	if open then
+	if not open and AxiosMoiraiShared:Toggle(ADDON) then
+		return -- several of our addons run: they share one page
+	elseif open then
 		self:Close()
 	elseif ns.window:IsShown() then
 		ns.window:CloseOverlays()

@@ -4,6 +4,7 @@ Forvender = ns
 
 ns.defaults = {
 	enabled = true, -- false gives the game's own vendor window back
+	follow = true, -- use the look and the buttons that all our addons share, see Shared\Shared.lua
 	theme = nil, -- a key from Themes.lua, or "mirror"; nil until one is picked, which means the first theme
 	layout = "full", -- or "simple": a small window
 	border = "theme", -- of the larger boxes: "theme" (the one that belongs to it), "line", "controller" (Controller Forever's) or a name from Borders.lua
@@ -46,8 +47,12 @@ local function Use()
 	end
 end
 
--- Reading and writing ns.db goes to the right one of the two.
+-- The settings that are shared with our other addons. They live in AxiosMoiraiSharedDB while `follow` is on.
+local LOOK = AxiosMoiraiShared.KEYS
+
+-- Reading and writing ns.db goes to the right one.
 function ns:LoadSettings()
+	AxiosMoiraiShared:Load()
 	ForvenderDB = type(ForvenderDB) == "table" and ForvenderDB or {}
 	shared = ForvenderDB
 	for key, value in pairs(self.defaults) do
@@ -61,8 +66,19 @@ function ns:LoadSettings()
 	me = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 	Use()
 	self.db = setmetatable({}, {
-		__index = function(_, key) return (ACCOUNT[key] and shared or active)[key] end,
-		__newindex = function(_, key, value) (ACCOUNT[key] and shared or active)[key] = value end,
+		__index = function(_, key)
+			if active.follow and (LOOK[key] or key == "color") then
+				return AxiosMoiraiShared:Get(key)
+			end
+			return (ACCOUNT[key] and shared or active)[key]
+		end,
+		__newindex = function(_, key, value)
+			if active.follow and LOOK[key] then
+				AxiosMoiraiShared:Set(key, value)
+			else
+				(ACCOUNT[key] and shared or active)[key] = value
+			end
+		end,
 	})
 end
 
@@ -116,6 +132,7 @@ function Profile:SetOwn(own)
 				shared.characters[me] = mine
 			end
 			mine.on = own
+			AxiosMoiraiShared:ProfileSet(own)
 		end)
 	end
 end
@@ -148,6 +165,7 @@ function Profile:Copy(key)
 		local settings = CopySettings(from)
 		settings.enabled = ns.db.enabled
 		shared.characters[me] = { on = true, settings = settings }
+		AxiosMoiraiShared:ProfileCopied(key)
 	end)
 end
 

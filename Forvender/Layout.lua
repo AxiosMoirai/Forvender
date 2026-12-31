@@ -449,7 +449,7 @@ function Layout.Paginate(groups, metrics)
 		while group.items[index] and col <= columns do
 			local slot = {
 				item = group.items[index], page = #pages, line = n, col = col,
-				x = (col - 1) * cellWidth, y = top, n = #slots + 1,
+				x = (col - 1) * cellWidth, y = top, n = #slots + 1, group = group,
 			}
 			line[#line + 1] = slot
 			slots[slot.n] = slot
@@ -522,6 +522,44 @@ local function Nearest(line, col)
 		end
 	end
 	return best
+end
+
+-- The first slot of the next or previous page, for a quick way through many. nil at either end.
+function Layout.Turn(pages, page, key)
+	local there = pages[page + (key == "NEXTPAGE" and 1 or -1)]
+	return there and there.lines[1] and there.lines[1][1]
+end
+
+function Layout.HasHeadings(slots)
+	return slots[1] ~= nil and slots[#slots].group ~= slots[1].group
+end
+
+-- True when there is more than one page or heading.
+function Layout.HasJumps(pages, slots)
+	return #pages > 1 or Layout.HasHeadings(slots)
+end
+
+-- Where the right stick goes from `slot`: NEXTPAGE and PREVPAGE turn the page. NEXT goes to the next heading, or where there
+-- is none left to the next page. PREV goes back to the start of this one, and from there to the one before.
+function Layout.Jump(pages, slots, slot, key)
+	if key == "NEXTPAGE" or key == "PREVPAGE" then
+		return Layout.Turn(pages, slot.page, key)
+	elseif key == "NEXT" then
+		for n = slot.n + 1, #slots do
+			if slots[n].group ~= slot.group then
+				return slots[n]
+			end
+		end
+		return Layout.Turn(pages, slot.page, "NEXTPAGE")
+	end
+	local n = slot.n
+	if n > 1 and slots[n - 1].group ~= slot.group then
+		n = n - 1
+	end
+	while n > 1 and slots[n - 1].group == slots[n].group do
+		n = n - 1
+	end
+	return slots[n]
 end
 
 -- Where a D-pad press goes from `slot`: another slot, "side" for the category column, or nil to stay.

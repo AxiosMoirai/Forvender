@@ -56,6 +56,7 @@ function UI.DrawHeadings(parent, pool, list)
 	end
 end
 
+local PAGE_GLYPH = 20 -- the stick in front of "Page 1 of 3"
 local rulers, hidden = {}, CreateFrame("Frame") -- texts that are only measured
 hidden:Hide()
 local function WidthOf(words, size)
@@ -76,7 +77,7 @@ function UI.Paginate(groups, metrics, note)
 	for _ = 1, 3 do -- less room can mean one more page, and a longer note
 		pages, slots = ns.Layout.Paginate(groups, metrics)
 		local words = note(#pages)
-		local width = words ~= "" and WidthOf(words, 13) + 8 or 0
+		local width = words ~= "" and WidthOf(words, 14) + 8 + (#pages > 1 and PAGE_GLYPH + 4 or 0) or 0
 		if width <= metrics.reserve then
 			break
 		end
@@ -197,9 +198,9 @@ ns.Hints = Hints
 local PAD = {
 	A = "PAD1", B = "PAD2", X = "PAD3", Y = "PAD4", LB = "PADLSHOULDER", RB = "PADRSHOULDER",
 	LT = "PADLTRIGGER", RT = "PADRTRIGGER", RS = "PADRSTICK", LS = "PADLSTICK", MENU = "PADFORWARD", VIEW = "PADBACK",
-	UP = "PADDUP", DOWN = "PADDDOWN", LEFT = "PADDLEFT", RIGHT = "PADDRIGHT",
+	UP = "PADDUP", DOWN = "PADDDOWN", LEFT = "PADDLEFT", RIGHT = "PADDRIGHT", STICK = GAMEPAD_STICK_RIGHT_VERTICAL, STICKPAGE = GAMEPAD_STICK_RIGHT_HORIZONTAL,
 }
-local LETTERS = { UP = "^", DOWN = "v", LEFT = "<", RIGHT = ">", MENU = "M", VIEW = "V" }
+local LETTERS = { UP = "^", DOWN = "v", LEFT = "<", RIGHT = ">", MENU = "M", VIEW = "V", STICK = "R", STICKPAGE = "R" }
 local SWAP = { LB = "LT", RB = "RT", LT = "LB", RT = "RB" }
 local glyphs = {}
 
@@ -221,12 +222,12 @@ end
 local PICTURES = {
 	xbox = {
 		A = "buttona", B = "buttonb", X = "buttonx", Y = "buttony", LB = "trigger-lb", RB = "trigger-rb",
-		LT = "trigger-lt", RT = "trigger-rt", LS = "stick-l3", RS = "stick-r3", MENU = "menu", VIEW = "view",
+		LT = "trigger-lt", RT = "trigger-rt", LS = "stick-l3", RS = "stick-r3", STICK = "stick-updown", STICKPAGE = "stickr-leftright", MENU = "menu", VIEW = "view",
 		UP = "dpadup", DOWN = "dpaddown", LEFT = "dpadleft", RIGHT = "dpadright",
 	},
 	playstation = {
 		A = "buttoncrox", B = "buttoncircle", X = "buttonsquare", Y = "buttontriangle", LB = "triggerl1", RB = "triggerr1",
-		LT = "triggerl2", RT = "triggerr2", LS = "stickl3", RS = "stickr3", MENU = "menu", VIEW = "touchpad",
+		LT = "triggerl2", RT = "triggerr2", LS = "stickl3", RS = "stickr3", STICK = "stickr-updown", STICKPAGE = "stickr-leftright", MENU = "menu", VIEW = "touchpad",
 		UP = "dpadup", DOWN = "dpaddown", LEFT = "dpadleft", RIGHT = "dpadright",
 	},
 }
@@ -271,8 +272,21 @@ local function SetGlyph(glyph, key)
 		return
 	end
 	local cell = ns.db.buttons == "generic" and GENERIC[key]
+	if ns.db.buttons == "generic" and (key == "STICK" or key == "STICKPAGE") then
+		glyph.own:SetTexture(ART .. "stick")
+		if key == "STICK" then
+			glyph.own:SetTexCoord(0, 1, 0, 0.5)
+		else
+			glyph.own:SetTexCoord(0, 1, 0.5, 1)
+		end
+		glyph.own:Show()
+		glyph.icon:Hide()
+		glyph.letter:Hide()
+		return
+	end
 	glyph.own:SetShown(cell and true or false)
 	if cell then
+		glyph.own:SetTexture(ART .. "buttons")
 		local x, y = cell % 4 / 4, math.floor(cell / 4) / 4
 		glyph.own:SetTexCoord(x, x + 0.25, y, y + 0.25)
 		glyph.icon:Hide()
@@ -319,6 +333,20 @@ function UI.Glyph(parent, size, key)
 	return glyph
 end
 
+-- The text "Page 1 of 3", with the stick that turns the pages in front of it. The glyph shows while there are pages.
+function UI.PageText(parent, size)
+	local text = UI.Text(parent, size, "dim")
+	local glyph = UI.Glyph(parent, PAGE_GLYPH, "STICKPAGE")
+	glyph:SetPoint("RIGHT", text, "LEFT", -4, 0)
+	glyph:Hide()
+	function text:SetPages(at, count, more)
+		local words = count > 1 and ("Page %d of %d"):format(at, count) or ""
+		self:SetText(words .. (words ~= "" and more and more ~= "" and "   " or "") .. (more or ""))
+		glyph:SetShown(count > 1)
+	end
+	return text
+end
+
 local function RefreshGlyphs()
 	for _, glyph in ipairs(glyphs) do
 		if glyph.key then
@@ -333,7 +361,7 @@ local GAP, GLYPH = 18, 24
 -- Without a controller. `click` on a hint is the mouse button that does it on an item; every other hint is a
 -- button to click, with a key in front if there is one. Moving around needs no hint.
 local MOUSE = { LEFT = { "newplayertutorial-icon-mouse-leftbutton", "Click" }, RIGHT = { "newplayertutorial-icon-mouse-rightbutton", "Right" } }
-local MOVES = { LB = true, RB = true, LT = true, RT = true, UP = true, DOWN = true, LEFT = true, RIGHT = true, VIEW = true }
+local MOVES = { LB = true, RB = true, LT = true, RT = true, UP = true, DOWN = true, LEFT = true, RIGHT = true, VIEW = true, STICK = true }
 
 local function ForMouse(list)
 	local shown = {}

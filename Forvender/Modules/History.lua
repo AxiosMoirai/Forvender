@@ -447,7 +447,15 @@ function History:Close()
 	cards.focus = 1
 end
 
+function History:UsesStick()
+	return cards:UsesStick()
+end
+
 function History:OnButton(key, isRepeat)
+	if ns.Layout.JUMPS[key] then
+		cards:Jump(key)
+		return true
+	end
 	if key == "LEFT" or key == "RIGHT" or key == "UP" or key == "DOWN" then
 		cards:Move(key)
 		return true
