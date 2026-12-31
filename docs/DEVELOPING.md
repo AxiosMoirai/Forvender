@@ -160,3 +160,7 @@ place and weapon type are left out of All on purpose: they fill it with near-emp
 
 ## Options can be open without a vendor (ns.Options:Toggle). Then ns.window is hidden: ns.window:Refresh does nothing, and
 an option's onChange must not need a vendor. Mark rows that only make sense at a vendor with atVendor = true.
+
+## Sorting what isn't worn
+
+`Items.Facts` reads what the game knows (level needed, item level, food or drink by the spell it casts, mount or pet). `ShelfOf` in Layout.lua turns that into a heading (`item.shelf`) and its rank; the ids in `GOODS` and `REAGENTS` cover what the game only calls "Trade Goods" or "Reagent". `Layout.ByShelf` splits a category by heading, `Layout.ByMeal` does it for All. `KeepOrder` in Window.lua holds the order of the Buy tab once it is loaded or someone has pressed something. Tests: tests/shops.lua.

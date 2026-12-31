@@ -72,12 +72,16 @@ end
 
 -- What the panel and the tiles need to know about a remembered item.
 local function Describe(itemID, item)
-	local classID = select(6, C_Item.GetItemInfoInstant(itemID))
-	return {
+	local classID, subclassID = select(6, C_Item.GetItemInfoInstant(itemID))
+	local info = {
 		source = "link", key = "atlas:" .. itemID, itemID = itemID, link = item.link, name = item.name, icon = item.icon,
 		quality = item.quality or select(3, C_Item.GetItemInfo(itemID)), count = item.batch or 1, price = item.price, extra = item.extra,
-		priceLabel = "Last seen price", category = ns.Layout.CategoryOf(classID),
+		priceLabel = "Last seen price", category = ns.Layout.CategoryOf(classID, false, itemID, subclassID),
+		classID = classID, subclassID = subclassID,
 	}
+	info.kind, info.level = ns.Items.Kind(info)
+	ns.Items.Facts(info, classID, subclassID)
+	return info
 end
 
 local function ByName(a, b)
@@ -96,7 +100,7 @@ function Atlas:Goods(vendor, text)
 		end
 	end
 	table.sort(list, ByName)
-	return list
+	return ns.Layout.Sort(list, "type")
 end
 
 -- Vendors that had an item, the cheapest first. Those who also want tokens come last.

@@ -12,7 +12,8 @@ Layout.CATEGORIES = {
 	{ key = "weapons", name = "Weapons", icon = "Interface\\Icons\\INV_Sword_04", classes = { 2 } },
 	{ key = "armor", name = "Armor", icon = "Interface\\Icons\\INV_Chest_Chain", classes = { 4 } }, -- rings, necks and trinkets too
 	{ key = "ammo", name = "Ammo", icon = "Interface\\Icons\\INV_Ammo_Arrow_02", classes = { 6, 11 } },
-	{ key = "goods", name = "Trade Goods", icon = "Interface\\Icons\\INV_Fabric_Linen_01", classes = { 3, 5, 7 } },
+	{ key = "goods", name = "Trade Goods", icon = "Interface\\Icons\\INV_Fabric_Linen_01", classes = { 3, 7 } },
+	{ key = "reagents", name = "Reagents", icon = "Interface\\Icons\\INV_Misc_Candle_01", classes = { 5 } }, -- for spells
 	{ key = "recipes", name = "Recipes", icon = "Interface\\Icons\\INV_Scroll_03", classes = { 9 } },
 	{ key = "bags", name = "Bags", icon = "Interface\\Icons\\INV_Misc_Bag_08", classes = { 1 } },
 	{ key = "other", name = "Other", icon = "Interface\\Icons\\INV_Misc_QuestionMark", classes = {} },
@@ -26,9 +27,48 @@ for _, category in ipairs(Layout.CATEGORIES) do
 	end
 end
 
-function Layout.CategoryOf(classID, isJunk)
+-- Goods that vendors sell, by item id. The game calls nearly all of them plain "Trade Goods" or "Reagent", and mining
+-- picks and the like weapons. Anything not listed here still gets a heading, from the kind the game says it is.
+local GOODS = {
+	{ "Tools", 2901, 5956, 7005, 6219, 6256, 273636 },
+	{ "Thread", 2320, 2321, 4291, 8343, 14341 },
+	{ "Dyes", 2324, 2325, 2604, 2605, 4340, 4341, 4342, 6260, 6261, 10290 },
+	{ "Vials", 3371, 3372, 8925, 18256 },
+	{ "Spices", 2678, 2692, 3713, 4289, 10284 },
+	{ "Fishing", 6529, 6530, 6532, 6533 },
+	{ "Coal and flux", 2880, 3466, 3857, 18567 },
+	{ "Gun parts", 4399, 4400, 4364 },
+	{ "Wood and rods", 6217, 4470, 4471, 11291, 272941 },
+	{ "Paper and ink", 10647, 10648 },
+}
+local REAGENTS = {
+	DRUID = { "Druid", 17021, 17026, 17034, 17035, 17036, 17037, 17038 },
+	MAGE = { "Mage", 17020, 17031, 17032 },
+	PALADIN = { "Paladin", 17033, 21177 },
+	PRIEST = { "Priest", 17028, 17029 },
+	ROGUE = { "Rogue", 5140, 5530, 5060, 2928, 2930, 3777, 5173, 8923, 8924 },
+	SHAMAN = { "Shaman", 17030, 5175, 5176, 5177, 5178 },
+	WARLOCK = { "Warlock", 5565, 16583 },
+}
+local goodsOf, reagentOf = {}, {}
+for i, shelf in ipairs(GOODS) do
+	for j = 2, #shelf do
+		goodsOf[shelf[j]] = { name = shelf[1], rank = i }
+	end
+end
+for class, shelf in pairs(REAGENTS) do
+	for j = 2, #shelf do
+		reagentOf[shelf[j]] = { name = shelf[1], class = class }
+	end
+end
+
+function Layout.CategoryOf(classID, isJunk, itemID, subclassID)
 	if isJunk then
 		return "junk"
+	elseif goodsOf[itemID] then
+		return "goods"
+	elseif reagentOf[itemID] or classID == 15 and subclassID == 1 then
+		return "reagents"
 	end
 	return byClass[classID] or "other"
 end
@@ -83,12 +123,51 @@ for i, part in ipairs(WORN) do
 end
 placeRank.INVTYPE_ROBE = placeRank.INVTYPE_CHEST
 
--- Things you wear or wield come first, then the game's own order of classes.
+-- The rest, by consumable subclass (Enum.ItemConsumableSubclass) and so on. Food and drink are one and the same to the
+-- game, so Items.lua tells them apart by what using them does (item.meal).
+local MEALS = { food = { "Food", 1 }, drink = { "Drinks", 2 }, alcohol = { "Alcohol", 3 } }
+local USE = { [5] = { "Food and drink", 4 }, [1] = { "Potions", 5 }, [2] = { "Elixirs", 6 }, [3] = { "Flasks", 7 }, [4] = { "Scrolls", 8 },
+	[7] = { "Bandages", 9 }, [6] = { "Enhancements", 10 }, [15] = { "Enhancements", 10 } }
+local AMMO = { [6] = { [2] = { "Arrows", 1 }, [3] = { "Bullets", 2 } }, [11] = { [2] = { "Quivers", 3 }, [3] = { "Ammo pouches", 4 } } }
+
+-- The heading an item that isn't worn stands under in its category, and where that heading comes.
+local function ShelfOf(item)
+	local home, sub = Layout.CategoryOf(item.classID, false, item.itemID, item.subclassID), item.subclassID or 0
+	local shelf
+	if home == "use" then
+		shelf = MEALS[item.meal] or USE[sub]
+	elseif home == "goods" and goodsOf[item.itemID] then
+		return goodsOf[item.itemID].name, goodsOf[item.itemID].rank
+	elseif home == "reagents" and reagentOf[item.itemID] then -- your own class first
+		local reagent = reagentOf[item.itemID]
+		return reagent.name, reagent.class == Layout.class and 0 or 1
+	elseif home == "ammo" then
+		shelf = AMMO[item.classID] and AMMO[item.classID][sub]
+	elseif home == "bags" and item.classID == 1 and sub == 0 then
+		shelf = { "Bags", 1 }
+	elseif home == "recipes" and sub == 0 then
+		shelf = { "Books", 50 }
+	elseif home == "other" and item.pet then
+		shelf = item.pet == "mount" and { "Mounts", 1 } or { "Pets", 2 }
+	end
+	if shelf then
+		return shelf[1], shelf[2]
+	end
+	-- What the game calls it. Plain ones, such as "Consumable" or "Junk", say nothing and come last.
+	local plain = sub == 0 and home ~= "bags" or home == "use" or home == "reagents" or item.classID == 15 or (item.kind or "") == ""
+	return plain and "Other" or item.kind, plain and 1000 or 100 + sub
+end
+
+-- Things you wear or wield come first, then the categories in display order.
 local CLASS_RANK = { [2] = -2, [4] = -1 }
+local homeRank = {}
+for i, category in ipairs(Layout.CATEGORIES) do
+	homeRank[category.key] = i
+end
 local KEYS = { -- what each sort order compares, first to last
-	type = { "rank", "subrank", "material", "-level", "name" },
+	type = { "rank", "subrank", "shelf", "material", "due", "-level", "-itemLevel", "name" },
 	name = { "name" },
-	level = { "-level", "name" },
+	level = { "-level", "-itemLevel", "name" },
 	price = { "price", "name" },
 	quality = { "-quality", "name" },
 }
@@ -98,9 +177,16 @@ function Layout.Sort(items, order)
 	local list = {}
 	for i, item in ipairs(items) do
 		list[i] = item
-		item.place, item.rank = i, CLASS_RANK[item.classID] or item.classID or 99
-		item.subrank, item.material = item.subclassID or 0, nil
-		if item.classID == 2 then
+		local home = Layout.CategoryOf(item.classID, false, item.itemID, item.subclassID)
+		item.place, item.rank = i, CLASS_RANK[item.classID] or homeRank[home]
+		item.shelf, item.material, item.due = nil, nil, nil
+		if home ~= "weapons" and home ~= "armor" then
+			item.rank = homeRank[home]
+			item.shelf, item.subrank = ShelfOf(item)
+			-- The best you can use comes first, down to the weakest, and then what you are still too low for.
+			local need = item.needs or 0
+			item.due = need > (Layout.level or math.huge) and 1000 + need or -need
+		elseif item.classID == 2 then
 			item.subrank = weaponRank[item.subclassID] or 1000 + (item.subclassID or 0)
 		elseif item.classID == 4 then -- by place, and there cloth, leather, mail and plate
 			item.subrank, item.material = placeRank[item.equipLoc] or 1000, item.subclassID or 0
@@ -112,7 +198,7 @@ function Layout.Sort(items, order)
 			for _, key in ipairs(keys) do
 				local down = key:sub(1, 1) == "-"
 				local field = down and key:sub(2) or key
-				local x, y = a[field] or 0, b[field] or 0
+				local x, y = a[field] or field == "shelf" and "" or 0, b[field] or field == "shelf" and "" or 0
 				if type(x) ~= type(y) then
 					x, y = tostring(x), tostring(y)
 				end
@@ -311,6 +397,20 @@ function Layout.ByHandAndType(group)
 	return groups
 end
 
+-- Food, drinks, thread, arrows, recipes by profession... A category that has only plain things stays as it is.
+function Layout.ByShelf(group)
+	local groups = Split(group, function(item) return item.shelf or "Other" end)
+	if #groups == 1 and groups[1].name == "Other" then
+		return { group }
+	end
+	return groups
+end
+
+-- The same for "All", where small headings would be too many: only food, drinks and alcohol stand alone.
+function Layout.ByMeal(group)
+	return Split(group, function(item) return MEALS[item.meal] and item.shelf or group.name end)
+end
+
 -- Flows groups into pages of `metrics.height`, with `metrics.gap` between one row of groups and the next heading.
 -- Groups that fit on one line stand side by side, each under its own heading, as long as there is room for the
 -- items and for the heading. Any other group starts at the left, and goes on below or on the next page.
@@ -324,6 +424,7 @@ end
 function Layout.Paginate(groups, metrics)
 	local pages, slots = {}, {}
 	local columns, cellWidth, snap = metrics.columns, metrics.cellWidth, metrics.snap or 1
+	local room = metrics.height + 0.5 -- the client can report a frame a hair smaller than it was made
 	local page, y, section
 	local row -- the last row, while it still takes groups: { y, col = the next free column }
 
@@ -386,7 +487,7 @@ function Layout.Paginate(groups, metrics)
 				end
 				-- A heading needs room for at least one line under it.
 				local above = header + (label and group.section ~= section and metrics.header or 0)
-				if y > 0 and y + above + metrics.cellHeight > metrics.height then
+				if y > 0 and y + above + metrics.cellHeight > room then
 					NewPage()
 				end
 				if label and group.section ~= section then
@@ -398,7 +499,8 @@ function Layout.Paginate(groups, metrics)
 				row = left <= columns and { y = y, col = 1 + wide } or nil
 				AddHeader(group.name, total, 1, wide, y, label)
 				y = y + header
-				while index <= count and y + metrics.cellHeight <= metrics.height do
+				-- Every page takes at least one line, however low it is, or this would never end.
+				while index <= count and (y + metrics.cellHeight <= room or #page.lines == 0) do
 					index = FillLine(group, index, #page.lines + 1, 1, y)
 					y = y + metrics.cellHeight
 				end
