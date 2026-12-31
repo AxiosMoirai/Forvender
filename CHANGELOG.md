@@ -2,6 +2,10 @@
 
 All dates are 2026.
 
+## 0.19.2 (December 31)
+
+- With two or more of our addons turned on, `/moiraipad` opens and closes the MoiraiPad page, and so does `/mp` if no other addon uses that. At a vendor, they open and close the options in the window.
+
 ## 0.19.1 (December 31)
 
 - Clearer hints for the right stick: "Page" and "Heading" are both named among the button hints at the bottom, on every tab that has them and in the options. The page number is brighter, with a larger stick in front of it.

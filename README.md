@@ -106,9 +106,6 @@ all characters.
 To use the game's own vendor window, choose "WoW window" above Options. The "Forvender" button on top of that window
 switches back. Your choice is remembered for the next vendor.
 
-- `/forvender off` and `/forvender on` do the same.
-- `/forvender reset` puts the window back in the middle, at its normal size.
-
 In the gamepad interface, turning "Open bags with the vendor" back on takes a `/reload`. While that option is off, so does
 switching to the game's window.
 
@@ -120,6 +117,18 @@ themes, borders and controller buttons set once for every addon, and a group for
 also keep its own look. `/forvender` opens the same page, and at a vendor the button opens Forvender's own options.
 
 There is nothing extra to install.
+
+### Chat commands
+
+| Command | Does |
+| --- | --- |
+| `/forvender` | Opens or closes the options. With two or more of Axios Moirai's addons turned on, that is the MoiraiPad page, except at a vendor |
+| `/forvender off` | Uses the game's own vendor window |
+| `/forvender on` | Uses Forvender again |
+| `/forvender reset` | Puts the window back in the middle, at its normal size |
+| `/fv` | Short for `/forvender`, also with the words above. Only if no other addon uses it |
+| `/moiraipad` | Opens or closes the MoiraiPad page, or Forvender's own options while you are at a vendor. Only with two or more of Axios Moirai's addons turned on |
+| `/mp` | Short for `/moiraipad`. Only if no other addon uses it |
 
 ## Works with other addons
 
