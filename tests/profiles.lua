@@ -49,7 +49,7 @@ test("away from a vendor, with the other window in use on one of them", function
 end)
 test("a setting a newer version adds, and a broken entry", function()
 	login("Tester"); ns.Profile:SetOwn(true); ForvenderDB.characters["Tester-Forever"].settings.compare = nil; ForvenderDB.compare = false; ForvenderDB.characters["Bad-Forever"] = 5; login("Tester"); eq(ns.db.compare, false); assert(#ns.Profile:Sources() == 2)
-	ForvenderDB.characters["Tester-Forever"] = { on = true }; login("Tester"); eq(ns.Profile:IsOwn(), false); ns.Profile:SetOwn(true); eq(ns.db.theme, "night"); ForvenderDB.compare = true
+	ForvenderDB.characters["Tester-Forever"] = { on = true }; login("Tester"); eq(ns.Profile:IsOwn(), false); ns.Profile:SetOwn(true); eq(ns.db.theme, "tide", "the look has its own place"); ForvenderDB.compare = true
 end)
 test("nothing shows from behind the preview, picker, questions and options", function()
 	local function rings() local n = 0; for _, r in ipairs(M.regions) do if r.kind == "Frame" and r:IsVisible() and r:GetAlpha() > 0 and r.parent and (r.parent.focus == r or r.parent.ring == r) and r.parent.icon then n = n + 1 end end return n end

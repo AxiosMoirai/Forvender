@@ -83,7 +83,7 @@ function Kit.Grid(parent, width, height, on)
 	local tiles, headers = {}, {}
 	grid.columns = columns
 
-	grid.pageText = UI.Text(parent, 13, "dim")
+	grid.pageText = UI.PageText(parent, 13)
 	grid.pageText:SetPoint("TOPRIGHT", -4, -4)
 	grid.empty = UI.Text(parent, 17, "dim")
 	grid.empty:SetPoint("CENTER")
@@ -156,7 +156,7 @@ function Kit.Grid(parent, width, height, on)
 		end
 		local list = self.pages[self.page] and #self.slots > 0 and self.pages[self.page].headers or {}
 		UI.DrawHeadings(parent, headers, list)
-		self.pageText:SetText(PageNote(self.page, #self.pages))
+		self.pageText:SetPages(self.page, #self.pages)
 	end
 
 	-- groups: { { name, items } }. Items need a `key` that stays the same between calls, so the focus can
@@ -218,6 +218,23 @@ function Kit.Grid(parent, width, height, on)
 		return true
 	end
 
+	function grid:UsesStick()
+		return ns.Layout.HasJumps(self.pages, self.slots)
+	end
+
+	function grid:AddHint(list)
+		if ns.Layout.HasHeadings(self.slots) then
+			list[#list + 1] = { "STICK", "Headings" }
+		end
+	end
+
+	function grid:Jump(key)
+		local slot = self.focus and ns.Layout.Jump(self.pages, self.slots, self.focus, key)
+		if slot then
+			self:Focus(slot)
+		end
+	end
+
 	parent:EnableMouseWheel(true)
 	parent:SetScript("OnMouseWheel", function(_, delta)
 		local page = grid.pages[grid.page - delta]
@@ -243,7 +260,7 @@ function Kit.Cards(parent, columns, rows, on)
 	local perPage = columns * rows
 	local frames = {}
 
-	cards.pageText = UI.Text(parent, 13, "dim")
+	cards.pageText = UI.PageText(parent, 13)
 	cards.empty = UI.Text(parent, 17, "dim")
 	cards.empty:SetPoint("CENTER")
 	cards.empty:SetWidth(parent:GetWidth() - 40)
@@ -307,7 +324,7 @@ function Kit.Cards(parent, columns, rows, on)
 				card:Hide()
 			end
 		end
-		self.pageText:SetText(#self.list > perPage and ("Page %d of %d"):format(page, PageOf(#self.list)) or "")
+		self.pageText:SetPages(page, math.max(PageOf(#self.list), 1))
 	end
 
 	function cards:SetList(list, emptyText)
@@ -342,6 +359,18 @@ function Kit.Cards(parent, columns, rows, on)
 			return true
 		end
 		return false
+	end
+
+	function cards:UsesStick()
+		return #self.list > perPage
+	end
+
+	-- No headings here, so every way turns the page.
+	function cards:Jump(key)
+		local first = (PageOf(self.focus) - ((key == "NEXT" or key == "NEXTPAGE") and 0 or 2)) * perPage + 1
+		if self.list[first] then
+			self:Focus(first)
+		end
 	end
 
 	parent:EnableMouseWheel(true)

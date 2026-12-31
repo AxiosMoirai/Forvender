@@ -1,5 +1,6 @@
 -- Controller input. A frame with OnGamePadButtonDown is asked before any binding, so while the window is up
--- it takes the buttons it uses and lets the others through (sticks still move you and turn the camera).
+-- it takes the buttons it uses and lets the others through (sticks still move you and turn the camera). Only where there are several
+-- pages or headings, the right stick moves through them, as it scrolls the game's own windows.
 local ADDON, ns = ...
 
 local Input = {}
@@ -23,6 +24,10 @@ end
 
 local REPEATS = { UP = true, DOWN = true, LEFT = true, RIGHT = true }
 local REPEAT_START, REPEAT_EVERY = 0.35, 0.09
+
+-- The right stick: how far counts as a push, how far back it has to come before the next one, and how fast a held one goes on.
+local PUSH, RELEASE = 0.6, 0.3
+local PAGE_START, PAGE_EVERY = 0.6, 0.35
 
 local stack = {} -- handlers, the last one gets the presses
 local held, wait
@@ -49,6 +54,12 @@ function Input:Dispatch(key, isRepeat)
 	if handler then
 		handler:OnButton(key, isRepeat or false)
 	end
+end
+
+-- True when whatever has the controller has more than one page or heading to go to.
+function Input:UsesStick()
+	local handler = stack[#stack]
+	return handler ~= nil and handler.UsesStick ~= nil and handler:UsesStick() == true
 end
 
 -- True when the mouse has not moved since the controller was last used.
@@ -150,6 +161,7 @@ local function Listen(window, keyOf, mustYield)
 			listener:SetPropagateKeyboardInput(pass)
 		end
 	end
+	local sticks = false -- whether it listens to the sticks
 	listener:EnableGamePadButton(true)
 	PassOn(false)
 	listener:SetScript("OnGamePadButtonDown", function(_, button)
@@ -169,7 +181,30 @@ local function Listen(window, keyOf, mustYield)
 			held = nil
 		end
 	end)
-	listener:SetScript("OnHide", function() held = nil end)
+	-- "Camera" is whichever stick turns the camera. As in the game's own windows, returning true passes the stick on.
+	local pushed
+	-- Up and down is NEXT and PREV: the next heading. Left and right is NEXTPAGE and PREVPAGE.
+	listener:SetScript("OnGamePadStick", function(_, stick, x, y)
+		if stick ~= "Camera" then
+			return true
+		end
+		local push = math.max(math.abs(x), math.abs(y))
+		if pushed and push < RELEASE then
+			held, pushed = held ~= pushed and held or nil, nil
+		elseif not pushed and push >= PUSH and Input:UsesStick() then
+			if math.abs(y) >= math.abs(x) then
+				pushed = y < 0 and "NEXT" or "PREV"
+			else
+				pushed = x > 0 and "NEXTPAGE" or "PREVPAGE"
+			end
+			cursorX, cursorY = GetCursorPosition()
+			SetPadUsed(true)
+			held, wait = pushed, PAGE_START
+			Input:Dispatch(pushed, false)
+		end
+		return false
+	end)
+	listener:SetScript("OnHide", function() held, pushed = nil, nil end)
 	listener:RegisterEvent("PLAYER_REGEN_DISABLED") -- comes just before the combat lockdown starts
 	listener:SetScript("OnEvent", function() PassOn(false) end)
 
@@ -179,13 +214,18 @@ local function Listen(window, keyOf, mustYield)
 	end)
 	window:HookScript("OnUpdate", function(_, elapsed)
 		listener:SetShown(not mustYield())
+		local wanted = Input:UsesStick() or pushed ~= nil -- until it is back in the middle, so the camera doesn't jump
+		if wanted ~= sticks then
+			sticks = wanted
+			listener:EnableGamePadStick(wanted)
+		end
 		if padUsed and not Input:MouseIsResting() then
 			SetPadUsed(false)
 		end
 		if held then
 			wait = wait - elapsed
 			if wait <= 0 then
-				wait = REPEAT_EVERY
+				wait = held == pushed and PAGE_EVERY or REPEAT_EVERY
 				Input:Dispatch(held, true)
 			end
 		end

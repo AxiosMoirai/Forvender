@@ -348,7 +348,18 @@ function Service:Close()
 	actionFocus, grid.focus = nil, nil -- the next visit starts at the first item
 end
 
+function Service:UsesStick()
+	return grid:UsesStick()
+end
+
 function Service:OnButton(key, isRepeat)
+	if ns.Layout.JUMPS[key] then
+		if actionFocus then
+			FocusAction(nil)
+		end
+		grid:Jump(key)
+		return true
+	end
 	if actionFocus then
 		local simple = ns.window:IsSimple() -- there the three stand under each other
 		if simple and (key == "LEFT" or key == "RIGHT") then
@@ -400,6 +411,9 @@ function Service:Hints()
 	end
 	if actions[1] and actions[1].enabled then
 		list[#list + 1] = { "Y", "Repair all" }
+	end
+	if grid then
+		grid:AddHint(list)
 	end
 	return list
 end

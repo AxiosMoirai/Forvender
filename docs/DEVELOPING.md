@@ -164,3 +164,11 @@ an option's onChange must not need a vendor. Mark rows that only make sense at a
 ## Sorting what isn't worn
 
 `Items.Facts` reads what the game knows (level needed, item level, food or drink by the spell it casts, mount or pet). `ShelfOf` in Layout.lua turns that into a heading (`item.shelf`) and its rank; the ids in `GOODS` and `REAGENTS` cover what the game only calls "Trade Goods" or "Reagent". `Layout.ByShelf` splits a category by heading, `Layout.ByMeal` does it for All. `KeepOrder` in Window.lua holds the order of the Buy tab once it is loaded or someone has pressed something. Tests: tests/shops.lua.
+
+## The right stick
+
+Input.lua listens to the stick named "Camera" only while `Input:UsesStick()` says that what has the controller has somewhere to jump to, and returns true for every other stick, which passes it on. It sends NEXT and PREV (headings), NEXTPAGE and PREVPAGE to `OnButton`. `Layout.Jump` finds the slot. Anything with pages gives `UsesStick`; lists without headings turn the page with all four. Tests: tests/stick.lua.
+
+## One settings page for all our addons
+
+`Shared/` is the same in every addon of ours and is changed in one place only; `Together.lua` tells it what Forvender has.

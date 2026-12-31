@@ -381,7 +381,18 @@ function Junk:Close()
 	sideFocus, grid.focus = nil, nil -- the next visit starts at the first item
 end
 
+function Junk:UsesStick()
+	return grid:UsesStick()
+end
+
 function Junk:OnButton(key, isRepeat)
+	if ns.Layout.JUMPS[key] then
+		if sideFocus then
+			FocusSide(nil)
+		end
+		grid:Jump(key)
+		return true
+	end
 	local simple = ns.window:IsSimple()
 	if simple and sideFocus and (key == "UP" or key == "DOWN" or key == "LEFT" or key == "RIGHT") then
 		if key == "LEFT" or key == "RIGHT" then
@@ -453,6 +464,9 @@ function Junk:Hints()
 	end
 	if not sideFocus and ns.Preview:Can(item) then
 		list[#list + 1] = { "Y", "Preview" }
+	end
+	if grid then
+		grid:AddHint(list)
 	end
 	return list
 end

@@ -69,7 +69,7 @@ test("buy back shows the last sale first", function() details("both"); open(); M
 test("repair asks, then repairs", function() open(); ns:AskRepair(); eq(#M.calls, 0); M.Press("A"); eq(last(), "repair:false"); ns:AskRepair(); eq(ns.window.confirmSlot:IsShown(), false) end)
 test("options: class color recolors, choice is saved, B returns", function()
 	win:Hide(); ContainerFrameCombinedBags:SetSize(1, 1); open(); local r0, g0 = ns.Theme:Get("border"); M.Press("LEFT"); for _ = 1, 12 do M.Press("DOWN") end; M.Press("A"); eq(win.optionsSlot:IsShown(), true)
-	M.Press("DOWN"); M.Press("RIGHT"); eq(ForvenderDB.theme, "plain"); M.Press("RIGHT"); eq(ForvenderDB.theme, "class"); local r, g, b = ns.Theme:Get("border"); eq(r, .8); M.Press("LEFT"); M.Press("LEFT"); eq(select(2, ns.Theme:Get("border")), g0)
+	M.Press("DOWN"); M.Press("RIGHT"); eq(AxiosMoiraiSharedDB.settings.theme, "plain"); M.Press("RIGHT"); eq(AxiosMoiraiSharedDB.settings.theme, "class"); local r, g, b = ns.Theme:Get("border"); eq(r, .8); M.Press("LEFT"); M.Press("LEFT"); eq(select(2, ns.Theme:Get("border")), g0)
 	M.Press("DOWN"); M.Press("DOWN"); M.Press("RIGHT"); eq(win:GetScale(), 1.1); M.Press("LEFT"); M.Press("RB"); M.Press("RB"); M.Press("DOWN"); M.Press("RIGHT"); eq(ns.db.compare, false); M.Press("RIGHT"); M.Press("B"); eq(win:IsShown(), true); eq(win.optionsSlot:IsShown(), false); ContainerFrameCombinedBags:SetSize(400, 500)
 end)
 test("class colors stay readable", function() for _, c in ipairs({ { 0, .44, .87 }, { .77, .12, .23 }, { 1, 1, 1 }, { .53, .53, .93 }, { .67, .83, .45 } }) do local a = ns.Theme.FromClassColor(unpack(c)).accent; assert(.299 * a[1] + .587 * a[2] + .114 * a[3] >= .54) end end)

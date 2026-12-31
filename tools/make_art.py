@@ -172,3 +172,14 @@ for i, draw in enumerate([face(0), face(1), face(2), face(3), shoulder("L1"), sh
     button(i, draw)
 rows = [[np.hstack([cells[r * 4 + c][k] for c in range(4)]) for r in range(4)] for k in (0, 1)]
 save("buttons", np.vstack(rows[0]), np.vstack(rows[1]))
+def push(points):                                            # the right stick, pushed up or down, left or right
+    def draw(box, text, d):
+        box(2, 2, 62, 62, 30, DARK, EDGE)
+        box(19, 19, 45, 45, 13, 70, DIM, 2)
+        text("R", 32, 17)
+        for point in points:
+            d.polygon([(px * Z, py * Z) for px, py in point], (LIT, 255))
+    return draw
+button(16, push((((32, 6), (24, 15), (40, 15)), ((32, 58), (24, 49), (40, 49)))))
+button(17, push((((6, 32), (15, 24), (15, 40)), ((58, 32), (49, 24), (49, 40)))))
+save("stick", *[np.vstack([cells[16][k], cells[17][k]]) for k in (0, 1)])

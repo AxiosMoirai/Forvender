@@ -252,7 +252,7 @@ area:SetPoint("TOPLEFT", AREA_X, -AREA_Y)
 area:SetSize(AREA_WIDTH, areaHeight)
 area:EnableMouseWheel(true)
 
-local pageText = UI.Text(area, 14, "dim")
+local pageText = UI.PageText(area, 14)
 pageText:SetPoint("TOPRIGHT", -6, -4)
 
 local empty = UI.Text(area, 18, "dim")
@@ -267,7 +267,7 @@ bar.name = UI.Text(bar, 16, "accent")
 bar.name:SetPoint("LEFT", 32, 0)
 bar.right = UI.Glyph(bar, 22, "RB")
 bar.right:SetPoint("LEFT", bar.name, "RIGHT", 10, 0)
-bar.note = UI.Text(bar, 13, "dim")
+bar.note = UI.PageText(bar, 13)
 bar.note:SetPoint("RIGHT", -2, 0)
 local drawer = UI.Panel(window, "bg", "border")
 drawer:SetFrameLevel(window:GetFrameLevel() + 20)
@@ -549,8 +549,8 @@ local function GearChanged()
 	return GetMerchantFilter() ~= firstGear
 end
 
--- The text in the top right corner of the items.
-local function PageNote(at, count)
+-- What else stands in the top right corner of the items, after the page number.
+local function PageNote()
 	local notes = {}
 	if category == "best" then -- its items are never filtered
 		notes[1] = best.now == 0 and "Keeping everything" or "Sells for " .. UI.ShortMoney(best.total)
@@ -559,10 +559,7 @@ local function PageNote(at, count)
 	elseif tab == "buy" and GearChanged() then
 		notes[1] = "Filtered"
 	end
-	if count > 1 then
-		notes[#notes + 1] = ("Page %d of %d"):format(at, count)
-	end
-	return table.concat(notes, "   ")
+	return notes[1] or ""
 end
 
 local function Lines(list)
@@ -605,7 +602,10 @@ local function SelectCategory(key)
 		return UI.Paginate(shown, {
 			columns = columns, cellWidth = AREA_WIDTH / columns, height = areaHeight, snap = snap,
 			cellHeight = list and LINE_HEIGHT + 4 or ns.db.tilePrices and 78 or 62,
-		}, function(count) return simple and "" or PageNote(count, count) end)
+		}, function(count)
+			local note = PageNote()
+			return simple and "" or count > 1 and ("Page %d of %d%s"):format(count, count, note ~= "" and "   " .. note or "") or note
+		end)
 	end
 	pages, slots = Lay(list and 1 or 2)
 	if simple and not list then -- two groups of three fill a row of six, which steps of two columns can't do
@@ -843,8 +843,8 @@ function Render()
 	local list = pages[page] and pages[page].headers or {}
 	UI.DrawHeadings(area, headers, list)
 
-	pageText:SetText(simple and "" or PageNote(page, #pages))
-	bar.note:SetText(PageNote(page, #pages))
+	pageText:SetPages(page, simple and 1 or #pages, not simple and PageNote() or "")
+	bar.note:SetPages(page, #pages, PageNote())
 	RenderSide()
 end
 
@@ -1251,6 +1251,16 @@ local function Activate(item)
 	end
 end
 
+-- For the right stick, see Input.lua.
+local JUMPS = { NEXT = true, PREV = true, NEXTPAGE = true, PREVPAGE = true }
+Layout.JUMPS = JUMPS
+function window:UsesStick()
+	if custom then
+		return custom.UsesStick ~= nil and custom:UsesStick()
+	end
+	return Layout.HasJumps(pages, slots)
+end
+
 function window:OnButton(key, isRepeat)
 	touched = true
 	local item = ns:GetFocusedItem()
@@ -1272,6 +1282,12 @@ function window:OnButton(key, isRepeat)
 	elseif custom and key ~= "LT" and key ~= "RT" then
 		if not custom:OnButton(key, isRepeat) and key == "B" and not isRepeat then
 			self:Hide()
+		end
+	elseif JUMPS[key] then
+		local target = focus and Layout.Jump(pages, slots, focus, key)
+		if target then
+			drawer.pulled = nil
+			FocusSlot(target)
 		end
 	elseif simple and zone == "side" and not slots[1] and not drawer.pulled and (key == "A" or key == "LEFT" or key == "DOWN") then
 		drawer.pulled = true -- nothing here, so the list of categories was still closed
@@ -1394,6 +1410,9 @@ ns.Hints.default = function()
 		list[#list + 1] = { "RB", "Category" }
 	end
 	list[#list + 1] = { "LS", "View and sort" }
+	if Layout.HasHeadings(slots) then
+		list[#list + 1] = { "STICK", "Headings" }
+	end
 	AddCompareHint(list)
 	AddBagsHint(list)
 	list[#list + 1] = { "MENU", "Options" }

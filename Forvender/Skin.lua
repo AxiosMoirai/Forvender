@@ -194,7 +194,7 @@ Skin.classRow = { key = "classLook", name = "Class look", section = "look", when
 	fill = function(row) row.values, row.labels = ns.Theme:ClassChoices() end,
 	help = "The color, border and background of a class. Your class follows the character you play." }
 Skin.colorRow = { key = "classColors", name = "Class colors", section = "look", when = ClassTheme, values = { "forvender", "blizzard" },
-	labels = { "Forvender", "Blizzard" }, help = "They differ for paladins: Forvender makes them gold, Blizzard pink." }
+	labels = { "Ours", "Blizzard" }, help = "They differ for paladins: ours is gold, Blizzard's is pink." }
 -- Only if the game has a picture for this class.
 Skin.artRow = { key = "classArt", name = "Talent page picture", section = "look", values = { "soft", "strong", "off" },
 	labels = { "Dimmed", "Brighter", "Off" }, help = "The picture behind the talents of this class, as this window's background.",

@@ -150,6 +150,8 @@ for _, k in ipairs({ "SetShadowOffset", "SetShadowColor", "SetSnapToPixelGrid", 
 	"SetAutoFocus", "SetNumeric", "SetMaxLetters", "HighlightText", "ClearFocus", "EnableGamePadButton", "StartMoving", "SetMouseClickEnabled", "StopMovingOrSizing", "SetJustifyV" }) do R[k] = noop end
 function CreateFrame(kind, name, parent) local f = New(kind, name, parent); if kind == "EditBox" then f.text = ""; f.size = 12; f.color4 = {1,1,1,1} end return f end
 UIParent = New("Frame", "UIParent"); UIParent.w, UIParent.h = W, H
+function R:EnableGamePadStick(on) self.sticks = on end
+GAMEPAD_STICK_RIGHT_VERTICAL, GAMEPAD_STICK_RIGHT_HORIZONTAL = "<right-stick-vertical>", "<right-stick-horizontal>"
 MerchantFrame = CreateFrame("Frame", "MerchantFrame", UIParent); MerchantFrame.shown = false
 MerchantFrame:SetSize(336, 444); MerchantFrame:SetPoint("TOPLEFT", 16, -116)
 -- As in Blizzard's MerchantFrame.lua: it opens the bags, and is focused after them. M.route is the code our addon replaces.
@@ -328,6 +330,13 @@ function M.Press(key, hold)
 	if key == "VIEW" and not took and M.bind then M.bind.press() end
 	M.Tick(0.02)
 	return took
+end
+-- The right stick, up or down, left or right (y, x from -1 to 1). Returns true if the window took it, so that the camera stands still.
+function M.Stick(y, name, x)
+	for _, f in ipairs(M.regions) do if f.scripts.OnGamePadStick and f.sticks and f:IsVisible() then
+		local pass = f.scripts.OnGamePadStick(f, name or "Camera", x or 0, y, 1); M.Tick(0.02); return not pass
+	end end
+	return false
 end
 function M.Talk() M.vendor = true; M.interaction.showFunc(); M.Tick(0.02) end
 

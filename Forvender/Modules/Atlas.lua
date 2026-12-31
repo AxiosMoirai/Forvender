@@ -511,7 +511,15 @@ function Atlas:Close()
 	cards.focus, grid.focus = 1, nil
 end
 
+function Atlas:UsesStick()
+	return (UsesGrid() and grid or cards):UsesStick()
+end
+
 function Atlas:OnButton(key, isRepeat)
+	if ns.Layout.JUMPS[key] then
+		(UsesGrid() and grid or cards):Jump(key)
+		return true
+	end
 	if key == "UP" or key == "DOWN" or key == "LEFT" or key == "RIGHT" then
 		if UsesGrid() then
 			grid:Move(key)
@@ -573,6 +581,9 @@ function Atlas:Hints()
 		list[#list + 1] = { "RB", "Zone" }
 	elseif kind == "vendor" and #Top().entry.vendor.changes > 0 then
 		list[#list + 1] = { "Y", "Changes" }
+	end
+	if UsesGrid() then
+		grid:AddHint(list)
 	end
 	if not root then
 		list[#list + 1] = { "B", "Back" }

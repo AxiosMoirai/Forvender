@@ -299,11 +299,12 @@ end
 
 -- Shows or hides it, as set in Options.
 function ns:PlaceMinimapButton()
-	if ns.db.minimap and not button then
+	local show = ns.db.minimap and not AxiosMoiraiShared:HidesButtons()
+	if show and not button then
 		MakeButton()
 	end
 	if button then
-		button:SetShown(ns.db.minimap)
+		button:SetShown(show)
 		OnEdge()
 	end
 end

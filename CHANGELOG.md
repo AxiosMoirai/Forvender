@@ -2,6 +2,12 @@
 
 All dates are 2026.
 
+## 0.19.0 (December 31)
+
+- The right stick is the quick way around: up and down jumps to the next or previous heading, for example from Food to Drinks, also across pages; left and right turns the page. Hold it to keep going. It works in the grid, the list, the Simple layout, on every tab and in the options. While there is something to jump to, the right stick doesn't turn the camera.
+- The button hints show it, and the page number has the stick in front of it.
+- When more than one of our addons is installed, they share one settings page and one button at the minimap, with a group for each addon. Theme, border, button icons and "Bumpers change" can be the same for all of them, or an addon can keep its own.
+
 ## 0.18.0 (December 31)
 
 - Food, drinks and alcohol have their own headings, also under All. Within each, the best your character can use comes first, down to the weakest, and then what you are still too low for.
