@@ -82,7 +82,7 @@ function R:GetWidth() local l, _, w = self:GetRect(); return l and w or self.w e
 function R:GetHeight() local l, _, _, h = self:GetRect(); return l and h or self.h end
 function R:GetSize() return self:GetWidth(), self:GetHeight() end
 local function plain(t) return (tostring(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "WW")) end
-function R:GetStringWidth() local m = 0; for line in (plain(self.text) .. "\n"):gmatch("(.-)\n") do m = math.max(m, #line * self.size * 0.52) end return m end
+function R:GetStringWidth() local m = 0; for line in (plain(self.text) .. "\n"):gmatch("(.-)\n") do m = math.max(m, #line * self.size * (M.letter or 0.52)) end return m end
 function R:Lines()
 	local n = 0
 	for line in (plain(self.text) .. "\n"):gmatch("(.-)\n") do
