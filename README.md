@@ -16,6 +16,8 @@ just as well.
 
 - **Tiles or a list.** Items sit in pages, sorted into categories such as Weapons and Armor. The list shows names, kinds
   and item levels.
+- **Two layouts.** Full has the categories and the item panel in one wide window. Simple is a small window, with the
+  item's tooltip beside it. Options > Look > Layout switches.
 - **Item panel.** Details of the item you are on, and how it compares with what you wear. The tooltip of your worn item can
   show beside the window.
 - **Bulk buying.** Pick any amount. It is bought in stacks as large as the vendor allows, and never more than you can pay
@@ -53,6 +55,9 @@ just as well.
 <tr>
 <td width="50%" valign="top"><a href="docs/images/vendor-log.png"><img src="docs/images/vendor-log.png" alt="The Vendor Log tab"></a><br><b>Vendor Log.</b> The vendors you have visited, and what they sell.</td>
 <td width="50%" valign="top"><a href="docs/images/vendor-best.png"><img src="docs/images/vendor-best.png" alt="The Vendor-best category on the Sell tab"></a><br><b>Vendor-best.</b> Items that Forever Profiteer says are better sold to a vendor than auctioned.</td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><a href="docs/images/simple.png"><img src="docs/images/simple.png" alt="The Simple layout at a weapon vendor, with tooltips beside it"></a><br><b>Simple layout.</b> A small window, with the tooltip of the item and of what you wear beside it. Price lines in a tooltip come from other addons.</td>
 </tr>
 </table>
 
