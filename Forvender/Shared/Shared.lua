@@ -7,7 +7,7 @@
 -- the same content; if an addon was off for a while its copy is older, and the stamp tells.
 --
 -- An addon joins with Shared:Register, see HANDOVER.md for what it passes along.
-local VERSION = 3
+local VERSION = 4
 
 local Shared = AxiosMoiraiShared or { members = {} }
 AxiosMoiraiShared = Shared
@@ -21,7 +21,7 @@ local KEYS = { theme = "forever", border = "theme", classLook = "own", classColo
 Shared.KEYS = KEYS
 
 local ICON = "Interface\\Icons\\INV_Misc_Gear_01"
-Shared.NAME = "MoiraiPad" -- the name of the suite, after Axios Moirai
+Shared.NAME = "Forfig" -- what the page and the button are called. The chat command follows: /forfig
 
 ---------------------------------------------------------------------------------------------------------------
 -- What is saved: { stamp, settings, characters = { [name-realm] = { on, settings } }, joined = { [addon] = true },
@@ -370,25 +370,11 @@ end
 -- Chat commands
 ---------------------------------------------------------------------------------------------------------------
 
--- Whether the game or another addon already has this command.
-local function Taken(command)
-	for name, value in pairs(_G) do
-		if type(name) == "string" and name:find("^SLASH_") and type(value) == "string" and value:lower() == command then
-			return true
-		end
-	end
-	return false
-end
-
--- /moiraipad, and /mp if it is free. Only with several of our addons: alone, each has its own command.
+-- One word, the name in small letters. Only with several of our addons: alone, each has its own command.
 function Shared:AddCommands()
-	if self:Several() and not SlashCmdList.MOIRAIPAD then
-		local short = not Taken("/mp") -- looked up before ours are there
-		SLASH_MOIRAIPAD1 = "/moiraipad"
-		if short then
-			SLASH_MOIRAIPAD2 = "/mp"
-		end
-		SlashCmdList.MOIRAIPAD = function() Shared:Click() end
+	if self:Several() then
+		SLASH_AXIOSMOIRAI1 = "/" .. self.NAME:lower()
+		SlashCmdList.AXIOSMOIRAI = function() Shared:Click() end
 	end
 end
 

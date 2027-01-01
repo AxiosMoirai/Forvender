@@ -109,10 +109,10 @@ switches back. Your choice is remembered for the next vendor.
 In the gamepad interface, turning "Open bags with the vendor" back on takes a `/reload`. While that option is off, so does
 switching to the game's window.
 
-### The MoiraiPad button
+### The Forfig button
 
 With Forvender alone, its options open from the coin button at the minimap, as above. With two or more of Axios Moirai's
-addons turned on, there is one gear button at the minimap instead, called **MoiraiPad**. It opens one page for all of them:
+addons turned on, there is one gear button at the minimap instead, called **Forfig**. It opens one page for all of them:
 themes, borders and controller buttons set once for every addon, and a group for each addon's own settings. An addon can
 also keep its own look. `/forvender` opens the same page, and at a vendor the button opens Forvender's own options.
 
@@ -122,13 +122,12 @@ There is nothing extra to install.
 
 | Command | Does |
 | --- | --- |
-| `/forvender` | Opens or closes the options. With two or more of Axios Moirai's addons turned on, that is the MoiraiPad page, except at a vendor |
+| `/forvender` | Opens or closes the options. With two or more of Axios Moirai's addons turned on, that is the Forfig page, except at a vendor |
 | `/forvender off` | Uses the game's own vendor window |
 | `/forvender on` | Uses Forvender again |
 | `/forvender reset` | Puts the window back in the middle, at its normal size |
 | `/fv` | Short for `/forvender`, also with the words above. Only if no other addon uses it |
-| `/moiraipad` | Opens or closes the MoiraiPad page, or Forvender's own options while you are at a vendor. Only with two or more of Axios Moirai's addons turned on |
-| `/mp` | Short for `/moiraipad`. Only if no other addon uses it |
+| `/forfig` | Opens or closes the Forfig page, or Forvender's own options while you are at a vendor. Only with two or more of Axios Moirai's addons turned on |
 
 ## Works with other addons
 
