@@ -2,6 +2,11 @@
 
 All dates are 2026.
 
+## 0.19.3 (December 31)
+
+- The settings page and minimap button that our addons share are now called Forfig instead of MoiraiPad.
+- The chat command for it is `/forfig`. It replaces `/moiraipad` and `/mp`.
+
 ## 0.19.2 (December 31)
 
 - With two or more of our addons turned on, `/moiraipad` opens and closes the MoiraiPad page, and so does `/mp` if no other addon uses that. At a vendor, they open and close the options in the window.
