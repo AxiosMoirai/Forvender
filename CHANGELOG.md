@@ -2,6 +2,10 @@
 
 Dates without a year are 2026.
 
+## 0.19.5 (January 1, 2027)
+
+- The Forfig page turns its pages with the right stick, left and right, like the vendor window. The stick shows by the page number and among the button hints.
+
 ## 0.19.4 (January 1, 2027)
 
 - In the Simple layout, the button hints always fit inside the window. With all of them there, the second row stuck out on both sides.

@@ -1,6 +1,6 @@
 -- The shared options page: one group for what all our addons share, and one for each addon with everything it has.
 -- It is drawn and steered with the code of one of the addons on it (its "kit"), so it looks like their windows.
-local VERSION = 1
+local VERSION = 2
 
 local Shared = AxiosMoiraiShared
 if (Shared.pageVersion or 0) >= VERSION then
@@ -8,8 +8,8 @@ if (Shared.pageVersion or 0) >= VERSION then
 end
 Shared.pageVersion = VERSION
 
-local WIDTH, HEIGHT = 960, 700
-local LINE, SIDE, FOOT, INTRO, ICON = 44, 190, 66, 32, 22 -- a row, the sections' width, room for the help, the line above the rows
+local WIDTH, HEIGHT = 960, 710
+local LINE, SIDE, FOOT, INTRO, ICON = 44, 190, 74, 30, 22 -- a row, the sections' width, room for the help, the line above the rows
 
 ---------------------------------------------------------------------------------------------------------------
 -- A group has: name, icon, Sections() -> { { key, name } }, Rows(section) -> rows, Show(row) -> text, dimmed, remark,
@@ -325,12 +325,13 @@ local function Press()
 	end
 end
 
--- The first row of the page before or after.
-local function Turn(by)
+-- The first row of the page before or after. Triangle and the wheel go round, the right stick stops at the ends.
+local function Turn(by, stops)
 	local fit, before = PageOf(selected)
 	local pages = math.ceil(#rows / fit)
-	if pages > 1 then
-		Select((before / fit + by) % pages * fit + 1)
+	local to = before / fit + by
+	if pages > 1 and not (stops and (to < 0 or to >= pages)) then
+		Select(to % pages * fit + 1)
 		Draw()
 	end
 end
@@ -435,7 +436,7 @@ local function DrawHints(pages)
 		hints[#hints + 1] = { "A", row.verb }
 	end
 	if pages > 1 then
-		hints[#hints + 1] = { "Y", "Page" }
+		hints[#hints + 1] = { UI.PageText and "STICKPAGE" or "Y", "Page" } -- an older addon that draws has no right stick
 	end
 	hints[#hints + 1] = { "B", "Close" }
 	kit.Hints:Set(hints)
@@ -455,7 +456,11 @@ function Draw()
 	end
 	local fit, before = PageOf(selected)
 	local pages = math.ceil(#rows / fit)
-	pageText:SetText(pages > 1 and ("Page %d of %d"):format(before / fit + 1, pages) or "")
+	if UI.PageText then
+		pageText:SetPages(before / fit + 1, pages)
+	else
+		pageText:SetText(pages > 1 and ("Page %d of %d"):format(before / fit + 1, pages) or "")
+	end
 	for n = 1, math.max(math.min(fit, #rows), #lines) do
 		local row = n <= fit and rows[before + n] or nil
 		local line = lines[n] or Line(n)
@@ -484,7 +489,17 @@ end
 
 local Page = {} -- what gets the controller's buttons
 
+-- What the right stick sends. There are no headings here, so up and down turn the page too.
+local STICK = { NEXT = 1, NEXTPAGE = 1, PREV = -1, PREVPAGE = -1 }
+
+function Page:UsesStick()
+	return #rows > PageOf(selected)
+end
+
 function Page:OnButton(key, isRepeat)
+	if STICK[key] then
+		return Turn(STICK[key], true)
+	end
 	if key == "UP" or key == "DOWN" then
 		Select((selected - 1 + (key == "UP" and -1 or 1)) % #rows + 1)
 		Draw()
@@ -564,8 +579,8 @@ local function Build()
 	help:SetPoint("BOTTOMLEFT", SIDE + 34, 14)
 	help:SetWidth(WIDTH - 32 - SIDE - 60)
 	help:SetJustifyH("LEFT")
-	pageText = UI.Text(card, 14, "dim")
-	pageText:SetPoint("BOTTOMLEFT", 16, 16)
+	pageText = UI.PageText and UI.PageText(card, 14) or UI.Text(card, 14, "dim")
+	pageText:SetPoint("BOTTOMLEFT", UI.PageText and 44 or 16, 16) -- the stick is in front of it
 
 	window.hints = CreateFrame("Frame", nil, window)
 	window.hints:SetPoint("BOTTOMLEFT", 16, 6)
