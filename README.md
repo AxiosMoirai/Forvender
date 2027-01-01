@@ -39,6 +39,10 @@ just as well.
 
 <table>
 <tr>
+<td width="50%" valign="top"><a href="docs/images/armor.png"><img src="docs/images/armor.png" alt="Armor sorted under headings for chest, wrists, hands, waist, legs and feet"></a><br><b>Headings.</b> Armor is grouped by where you wear it, weapons by kind, and food apart from drinks.</td>
+<td width="50%" valign="top"><a href="docs/images/sets.png"><img src="docs/images/sets.png" alt="Three cloth sets, one per row"></a><br><b>Sets.</b> Pieces that belong together, one set after the other.</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="docs/images/list.png"><img src="docs/images/list.png" alt="The list view"></a><br><b>List.</b> The same items with names, kinds and item levels.</td>
 <td width="50%" valign="top"><a href="docs/images/compare.png"><img src="docs/images/compare.png" alt="A mace with the tooltip of the worn staff beside the window"></a><br><b>Compare.</b> What you wear shows beside the window, never over it.</td>
 </tr>
@@ -51,6 +55,36 @@ just as well.
 <td width="50%" valign="top"><a href="docs/images/vendor-best.png"><img src="docs/images/vendor-best.png" alt="The Vendor-best category on the Sell tab"></a><br><b>Vendor-best.</b> Items that Forever Profiteer says are better sold to a vendor than auctioned.</td>
 </tr>
 </table>
+
+### Themes
+
+The pictures above show the WoW Forever theme, which you start with. These are some of the others:
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="docs/images/theme-plain.webp"><img src="docs/images/theme-plain.webp" alt="The Plain Dark look"></a><br>Plain Dark</td>
+<td width="33%" valign="top"><a href="docs/images/theme-night.webp"><img src="docs/images/theme-night.webp" alt="The Night Market look"></a><br>Night Market</td>
+<td width="33%" valign="top"><a href="docs/images/theme-goblin.webp"><img src="docs/images/theme-goblin.webp" alt="The Goblin Workshop look"></a><br>Goblin Workshop</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="docs/images/theme-map.webp"><img src="docs/images/theme-map.webp" alt="The Cartographer look"></a><br>Cartographer</td>
+<td width="33%" valign="top"><a href="docs/images/theme-druid.webp"><img src="docs/images/theme-druid.webp" alt="The Druid look"></a><br>Druid</td>
+<td width="33%" valign="top"><a href="docs/images/theme-hunter.webp"><img src="docs/images/theme-hunter.webp" alt="The Hunter look"></a><br>Hunter</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="docs/images/theme-mage.webp"><img src="docs/images/theme-mage.webp" alt="The Mage look"></a><br>Mage</td>
+<td width="33%" valign="top"><a href="docs/images/theme-paladin.webp"><img src="docs/images/theme-paladin.webp" alt="The Paladin look"></a><br>Paladin</td>
+<td width="33%" valign="top"><a href="docs/images/theme-paladin-pink.webp"><img src="docs/images/theme-paladin-pink.webp" alt="The Paladin, in Blizzard's color look"></a><br>Paladin, in Blizzard's color</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="docs/images/theme-priest.webp"><img src="docs/images/theme-priest.webp" alt="The Priest look"></a><br>Priest</td>
+<td width="33%" valign="top"><a href="docs/images/theme-rogue.webp"><img src="docs/images/theme-rogue.webp" alt="The Rogue look"></a><br>Rogue</td>
+<td width="33%" valign="top"><a href="docs/images/theme-shaman.webp"><img src="docs/images/theme-shaman.webp" alt="The Shaman look"></a><br>Shaman</td>
+</tr>
+</table>
+
+Booty Bay and the looks for warlocks and warriors are there too. Any character can use any class look, and the border is its
+own option, so you can mix them.
 
 Click a picture to see it at full size.
 
@@ -93,7 +127,7 @@ playing.
 
 ## Options
 
-![Options, on the Automation page](docs/images/options.png)
+![Options, on the Look page, with the Shaman look and the chain border](docs/images/options.png)
 
 Open them at a vendor, or anywhere with the coin button at the minimap, the game's list of addons there, `/forvender`, or
 `/fv` if no other addon uses that. They close when a fight starts, because you need the controller then.
