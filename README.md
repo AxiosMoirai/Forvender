@@ -153,7 +153,7 @@ switching to the game's window.
 With Forvender alone, its options open from the coin button at the minimap, as above. With two or more of Axios Moirai's
 addons turned on, there is one gear button at the minimap instead, called **Forfig**. It opens one page for all of them:
 themes, borders and controller buttons set once for every addon, and a group for each addon's own settings. An addon can
-also keep its own look. `/forvender` opens the same page, and at a vendor the button opens Forvender's own options.
+also keep its own look. Where the options take more than one page, the right stick turns it. `/forvender` opens the same page, and at a vendor the button opens Forvender's own options.
 
 There is nothing extra to install.
 
