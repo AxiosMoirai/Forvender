@@ -72,7 +72,7 @@ test("options: every section fits, and the layout changes from there and back", 
 	win:Hide(); ns.Options:Toggle(); assert(text("View and sort"), "without a vendor there is room"); M.Press("RIGHT"); eq(ns.db.layout, "full"); M.Press("LEFT"); ns.Options:Close(); open(); eq(win:GetWidth(), 430)
 end)
 test("compare: the right stick keeps its job", function()
-	ns.db.compare = false; open(); while name() ~= "Gleaming Claymore" do M.Press("RIGHT") end; eq(hint("RS"), "Compare"); eq(M.tip.o == nil or true, true); M.Press("RS"); eq(hint("RS"), "Hide worn"); M.Press("RS"); eq(hint("RS"), "Compare"); ns.db.compare = true
+	ns.db.compare = false; open(); while name() ~= "Gleaming Claymore" do M.Press("RIGHT") end; eq(hint("RS"), "Compare"); eq(M.tip.o == nil or true, true); M.Press("RS"); assert(hint("RS"):find("^Hide")); M.Press("RS"); eq(hint("RS"), "Compare"); ns.db.compare = true
 end)
 test("all hints fit in two lines, on every tab", function()
 	local bar = win.hints

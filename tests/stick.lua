@@ -33,11 +33,17 @@ end)
 test("the hints: headings only where there are some", function()
 	visit("inn"); assert(text("Heading")); win:Hide(); M.stock = { M.stock[2] }; M.Talk(); M.Tick(.3); assert(not text("Heading"))
 end)
-test("every hint fits in its bar, also with all of them there", function()
+test("every hint fits in its bar, also with all of them there, in a wider font and with larger pictures", function()
 	win:Hide(); M.Tailor(); local gear = M.stock; M.Shop("trade"); for _, s in ipairs(M.stock) do gear[#gear + 1] = s end; M.stock = gear; ns.db.compare = false
-	for _, layout in ipairs({ "full", "simple" }) do win:Hide(); ns.db.layout = layout; M.Talk(); M.Tick(.3); assert(text("Page")); assert(text("Heading")); assert(text("Compare"))
-		local left, _, width = win.hints:Rect(); for _, r in ipairs(M.regions) do if r.parent == win.hints and r.glyph and r:IsVisible() then local l, _, w = r:Rect(); assert(l >= left - 1 and l + w <= left + width + 1, layout .. " " .. r.label.text) end end
-	end ns.db.layout, ns.db.compare = "full", true
+	for _, letter in ipairs({ .52, .56, .6, .7 }) do M.letter = letter; for _, layout in ipairs({ "full", "simple" }) do for _, worn in ipairs({ false, true }) do
+		win:Hide(); ns.db.layout = layout; M.Talk(); M.Tick(.3); if worn then M.Press("RS") end
+		assert(text("Page")); assert(text("Heading")); assert(text(worn and "Hide" or "Compare"))
+		local left, _, width = win.hints:Rect(); local seen = {}
+		for _, r in ipairs(M.regions) do if r.parent == win.hints and r.glyph and r:IsVisible() then local l, b, w = r:Rect(); local note = layout .. " " .. letter .. " " .. r.label.text
+			assert(l >= left - 1 and l + w <= left + width + 1, note .. " sticks out"); for _, o in ipairs(seen) do assert(o[2] ~= b or l >= o[1] + o[3] or o[1] >= l + w, note .. " lies over another") end; seen[#seen + 1] = { l, b, w }
+			if letter <= .56 then assert(r.label.size >= 13, note .. " is small") end
+		end end
+	end end end M.letter = nil; ns.db.layout, ns.db.compare = "full", true
 end)
 test("from the category column", function() visit("hunter"); M.Press("LEFT"); eq(ns:GetFocusedItem(), nil); flick("DOWN"); eq(name(), "Heavy Brown Bag") end)
 test("the other tabs", function()

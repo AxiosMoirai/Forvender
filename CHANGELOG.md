@@ -1,6 +1,10 @@
 # Changelog
 
-All dates are 2026.
+Dates without a year are 2026.
+
+## 0.19.4 (January 1, 2027)
+
+- In the Simple layout, the button hints always fit inside the window. With all of them there, the second row stuck out on both sides.
 
 ## 0.19.3 (December 31)
 

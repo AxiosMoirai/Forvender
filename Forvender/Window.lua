@@ -884,8 +884,9 @@ function Arrange()
 	end
 	window.optionsSlot:SetPoint("TOPLEFT", MARGIN, -AREA_Y)
 	window.optionsSlot:SetSize(WIDTH - MARGIN * 2, BODY)
-	window.hints:SetPoint("BOTTOMLEFT", MARGIN, 4)
-	window.hints:SetPoint("BOTTOMRIGHT", -MARGIN, 4)
+	local edge = simple and 8 or MARGIN
+	window.hints:SetPoint("BOTTOMLEFT", edge, 4)
+	window.hints:SetPoint("BOTTOMRIGHT", -edge, 4)
 	window.hints:SetHeight(simple and 54 or 32)
 	window.hints.lines = simple and 2 or 1
 	window:SetSize(panel and WIDE or WIDTH, HEIGHT)
@@ -1350,7 +1351,7 @@ end
 
 local function AddCompareHint(list)
 	if CanCompare() then
-		list[#list + 1] = { "RS", Shown() and "Hide worn" or "Compare", shift = not Shown() }
+		list[#list + 1] = { "RS", Shown() and "Hide worn" or "Compare", short = Shown() and "Hide" or nil, shift = not Shown() }
 	end
 end
 

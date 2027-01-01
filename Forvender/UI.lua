@@ -382,7 +382,7 @@ local function DrawMouse(button, hint)
 		button.mouse:SetAtlas(mouse[1])
 	end
 	button.word:SetText(known and "" or mouse and mouse[2] or hint.shift and "Shift" or hint[2] == "Close" and "Esc" or "")
-	return known and GLYPH + 6 or button.word:GetText() ~= "" and button.word:GetStringWidth() + 6 or 0
+	return known and button.mouse:GetWidth() + 6 or button.word:GetText() ~= "" and button.word:GetStringWidth() + 6 or 0
 end
 
 local function HintButton(i)
@@ -404,6 +404,75 @@ local function HintButton(i)
 	return button
 end
 
+-- What to try until all hints fit: the full words, the shorter ones, then smaller ones. `gap` is the least room between two.
+local TRIES = {
+	{ text = 15, glyph = GLYPH, gap = 7 },
+	{ text = 15, glyph = GLYPH, gap = 5, short = true },
+	{ text = 14, glyph = 22, gap = 5, short = true },
+	{ text = 13, glyph = 20, gap = 5, short = true },
+	{ text = 12, glyph = 18, gap = 5, short = true },
+	{ text = 10, glyph = 16, gap = 5, short = true },
+}
+
+-- Fills one hint and gives it the width it needs.
+local function Measure(button, hint, pad, try)
+	if button.size ~= try.text then
+		button.size = try.text
+		button.label:SetFont(STANDARD_TEXT_FONT, try.text, "")
+		button.word:SetFont(STANDARD_TEXT_FONT, try.text, "")
+		button.glyph:SetSize(try.glyph, try.glyph)
+		button.mouse:SetSize(try.glyph, try.glyph)
+	end
+	button.glyph:SetKey(hint[1])
+	button.label:SetText(try.short and hint.short or hint[2])
+	-- Two buttons that share a label stand close together: { "LB", "" }, { "RB", "Category" }
+	local over = pad and button.glyph.over or 0
+	local front = try.glyph + (try.short and 4 or 6) + over * 2
+	button.glyph:SetPoint("LEFT", over, 0)
+	if pad then
+		button.mouse:Hide()
+		button.word:SetText("")
+	else
+		front = DrawMouse(button, hint)
+	end
+	button.label:ClearAllPoints()
+	button.label:SetPoint("LEFT", front, 0)
+	button.shift = hint.shift
+	button.space = hint[2] == "" and 4 or GAP
+	button:SetWidth(hint[2] == "" and try.glyph + over * 2 or front + button.label:GetStringWidth())
+end
+
+-- The hints `first` to `last` side by side: their width without the gaps, the number of gaps, and the width with them.
+local function RowWidth(first, last, gap)
+	local width, spaces = 0, 0
+	for i = first, last do
+		width = width + pool[i]:GetWidth()
+		if i < last then
+			if pool[i].space == GAP then
+				spaces = spaces + 1
+			else
+				width = width + pool[i].space
+			end
+		end
+	end
+	return width, spaces, width + spaces * gap
+end
+
+-- Where the first of two lines ends so that the wider one is as narrow as possible, and how wide that is. Never parts two
+-- buttons that share a label.
+local function Split(count, gap)
+	local best, least = count, select(3, RowWidth(1, count, gap))
+	for stop = 1, count - 1 do
+		if pool[stop].space == GAP then
+			local wider = math.max(select(3, RowWidth(1, stop, gap)), (select(3, RowWidth(stop + 1, count, gap))))
+			if wider < least then
+				best, least = stop, wider
+			end
+		end
+	end
+	return best, least
+end
+
 local function Draw()
 	if not Hints.bar then
 		return
@@ -414,65 +483,37 @@ local function Draw()
 		list = ForMouse(list)
 	end
 	local room = Hints.bar:GetWidth() - 8
-	local total, gaps
-	for try = 1, 2 do -- too wide, even close together: the shorter words
-		local short = try == 2
-		total, gaps = 0, 0
+	local count = #list
+	local rows, stop, tight
+	for _, try in ipairs(TRIES) do
 		for i, hint in ipairs(list) do
-			local button = HintButton(i)
-			button.glyph:SetKey(hint[1])
-			button.label:SetText(short and hint.short or hint[2])
-			-- Two buttons that share a label stand close together: { "LB", "" }, { "RB", "Category" }
-			local over = pad and button.glyph.over or 0
-			local front = GLYPH + 6 + over * 2
-			button.glyph:SetPoint("LEFT", over, 0)
-			if pad then
-				button.mouse:Hide()
-				button.word:SetText("")
-			else
-				front = DrawMouse(button, hint)
-			end
-			button.label:ClearAllPoints()
-			button.label:SetPoint("LEFT", front, 0)
-			button.shift = hint.shift
-			local width = hint[2] == "" and GLYPH + over * 2 or front + button.label:GetStringWidth()
-			button.space = hint[2] == "" and 4 or GAP
-			button:SetWidth(width)
-			total = total + width
-			gaps = gaps + (i < #list and hint[2] ~= "" and 1 or 0)
+			Measure(HintButton(i), hint, pad, try)
 		end
-		if total + gaps * 6 <= room * (Hints.bar.lines == 2 and 1.7 or 1) then
+		tight = select(3, RowWidth(1, count, try.gap))
+		rows, stop = 1, count
+		if Hints.bar.lines == 2 and select(3, RowWidth(1, count, 10)) > room then
+			rows = 2
+			stop, tight = Split(count, try.gap)
+		end
+		if tight <= room then
 			break
 		end
 	end
-	local count, start = #list, 1
-	local rows = Hints.bar.lines == 2 and total + gaps * 10 > room and 2 or 1
-	local half = total / rows
+	local start = 1
 	for line = 1, rows do
-		-- The first of two lines takes about half, but never parts two buttons that share a label.
-		local stop, width, spaces = start - 1, 0, 0
-		while stop < count and (line == rows or width < half or pool[stop].space == 4) do
-			if line < rows and stop >= start and pool[stop].space ~= 4 and width + pool[stop + 1]:GetWidth() + (spaces + 1) * 5 > room then
-				break
-			end
-			stop = stop + 1
-			width = width + pool[stop]:GetWidth()
-		end
-		for i = start, stop - 1 do
-			spaces = spaces + (pool[i].space == GAP and 1 or 0)
-			width = width + (pool[i].space == GAP and 0 or pool[i].space)
-		end
+		local last = line == rows and count or stop
+		local width, spaces = RowWidth(start, last, 0)
 		-- Many hints in the narrow window: move them closer together.
 		local gap = math.max(5, math.min(GAP, (room - width) / math.max(spaces, 1)))
 		local x = -(width + spaces * gap) / 2
-		for i = start, stop do
+		for i = start, last do
 			local button = pool[i]
 			button:ClearAllPoints()
 			button:SetHeight(rows == 2 and 26 or 30)
 			button:SetPoint("LEFT", Hints.bar, "CENTER", x, rows == 2 and (line == 1 and 13 or -13) or 0)
 			x = x + button:GetWidth() + (button.space == GAP and gap or button.space)
 		end
-		start = stop + 1
+		start = last + 1
 	end
 	for i, button in ipairs(pool) do
 		button:SetShown(i <= count)
